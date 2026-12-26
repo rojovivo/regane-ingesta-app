@@ -2,6 +2,8 @@
 
 Aplicación web progresiva (**PWA Offline-First**) para ayudar a participantes del **Estudio REGANE** a registrar diariamente su ventana de ingesta, sueño, peso y observaciones, y facilitar el envío al formulario de Google Forms del estudio.
 
+> App independiente, no oficial, creada para ayudar a participantes del Estudio REGANE.
+
 ## Características principales
 
 - **100% Offline y privada:** todos los registros se guardan exclusivamente en el dispositivo del usuario mediante IndexedDB (`Dexie.js`). La aplicación no almacena ni transmite datos a servidores propios.
