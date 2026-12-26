@@ -570,5 +570,9 @@ async function handleClearErrorLogs() {
     </section>
 
     <AboutCard />
+
+    <p class="px-4 text-center text-xs text-slate-muted">
+      App independiente, no oficial, creada para ayudar a participantes del Estudio REGANE.
+    </p>
   </div>
 </template>

@@ -35,6 +35,11 @@ beforeEach(async () => {
 });
 afterEach(() => wrapper?.unmount());
 
+it('Ajustes aclara, sin desplegar nada, que la app no es oficial', () => {
+  wrapper = mount(SettingsView);
+  expect(wrapper.text()).toContain('App independiente, no oficial');
+});
+
 describe('enlace del formulario en Ajustes', () => {
   it('no guarda una hoja de cálculo, conserva el enlace anterior y dice cuál pegar', async () => {
     await saveConfig(GOOD);

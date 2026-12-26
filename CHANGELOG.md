@@ -2,6 +2,10 @@
 
 La app muestra este archivo en Ajustes: escribe para los participantes, no para desarrolladores.
 
+## 1.15.0 (2026-12-27)
+
+- Al final de Ajustes se indica que esta app es independiente y no oficial. Funciona igual que siempre y no tienes que hacer nada.
+
 ## 1.14.0 (2026-12-26)
 
 - En Hoy, los títulos de las cuatro tarjetas de horas se leen enteros, también en móviles estrechos.
