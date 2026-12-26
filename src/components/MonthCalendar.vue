@@ -11,6 +11,7 @@ interface CalendarCell {
   day: number;
   status: DayCellStatus;
   isToday: boolean;
+  isSelected: boolean;
   ariaLabel: string;
 }
 
@@ -18,6 +19,8 @@ const props = defineProps<{
   yearMonth: string;
   logsByDate: Map<string, DailyLog>;
   today: string;
+  /** Día que se está viendo, para resaltarlo */
+  selectedDate?: string;
 }>();
 
 const emit = defineEmits<{
@@ -41,6 +44,7 @@ const calendarData = computed(() => {
   for (let day = 1; day <= daysInMonth; day++) {
     const date = `${year}-${pad2(month)}-${pad2(day)}`;
     const isToday = date === today;
+    const isSelected = date === props.selectedDate;
     const log = props.logsByDate.get(date);
 
     let status: DayCellStatus;
@@ -71,7 +75,8 @@ const calendarData = computed(() => {
       day,
       status,
       isToday,
-      ariaLabel: `${date} · ${statusText}`,
+      isSelected,
+      ariaLabel: `${date} · ${statusText}${isSelected ? ' · Día que estás viendo' : ''}`,
     });
   }
 
@@ -120,7 +125,11 @@ function handleCellClick(cell: CalendarCell) {
         :title="cell.ariaLabel"
         class="h-11 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition active:scale-95"
         :class="[
-          cell.isToday ? 'ring-2 ring-teal-primary/60' : '',
+          cell.isSelected
+            ? 'ring-2 ring-slate-ink'
+            : cell.isToday
+              ? 'ring-2 ring-teal-primary/60'
+              : '',
           cell.status === 'sent'
             ? 'bg-emerald-soft border-emerald-success/25 text-slate-ink hover:brightness-95'
             : cell.status === 'pending'

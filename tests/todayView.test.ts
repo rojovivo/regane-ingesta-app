@@ -195,11 +195,11 @@ describe('borradores', () => {
     await openApp();
     await weightField().setValue('90');
     void button('Enviar a Google Forms')!.trigger('click');
-    void wrapper.find('[aria-label="Día siguiente"]').trigger('click');
+    void wrapper.find('[aria-label="Día anterior"]').trigger('click');
     await settle();
     expect(window.open).not.toHaveBeenCalled();
     expect((await getDailyLog('2026-12-10'))?.weightKg).toBe(90);
-    expect(await getDailyLog('2026-12-11')).toBeUndefined();
+    expect(await getDailyLog('2026-12-09')).toBeUndefined();
   });
 
   it('se guardan sin blur al cambiar de pestaña y al salir de la app', async () => {
@@ -307,6 +307,89 @@ describe('accesos directos', () => {
     await saveDailyLog({ date: '2026-12-10', wakeUpTime: '07:30' });
     await launch('wakeUpTime');
     expect((await getDailyLog('2026-12-10'))?.wakeUpTime).toBe('07:30');
+  });
+});
+
+describe('calendario para elegir el día', () => {
+  const toggle = () => wrapper.find('[aria-controls="day-picker"]');
+  const picker = () => wrapper.find('#day-picker');
+  const day = (date: string) => picker().find(`[aria-label^="${date}"]`);
+  const press = async (label: string) => {
+    await wrapper.find(`[aria-label="${label}"]`).trigger('click');
+    await settle();
+  };
+  async function openCalendar() {
+    await toggle().trigger('click');
+    await settle();
+  }
+
+  it('enseña el estado de cada día y resalta el que se está viendo', async () => {
+    await saveDailyLog({ date: '2026-12-08', ...FULL_DAY }, 'sent');
+    await saveDailyLog({ date: '2026-12-09', wakeUpTime: '07:30' });
+    await openApp();
+    expect(picker().exists()).toBe(false);
+    await press('Día anterior');
+    await openCalendar();
+    expect(toggle().attributes('aria-expanded')).toBe('true');
+    expect(day('2026-12-07').attributes('aria-label')).toBe('2026-12-07 · Sin datos');
+    expect(day('2026-12-08').attributes('aria-label')).toBe('2026-12-08 · Enviado');
+    expect(day('2026-12-09').attributes('aria-label')).toBe(
+      '2026-12-09 · Pendiente de enviar · Día que estás viendo'
+    );
+  });
+
+  it('elegir un día guarda lo escrito en el suyo, cambia de día y cierra', async () => {
+    await openApp();
+    await notesField().setValue('nota del 10');
+    await openCalendar();
+    await day('2026-12-05').trigger('click');
+    await settle();
+    expect(store.selectedDate.value).toBe('2026-12-05');
+    expect(picker().exists()).toBe(false);
+    expect(document.activeElement).toBe(toggle().element);
+    expect((await getDailyLog('2026-12-10'))?.notes).toBe('nota del 10');
+    expect(await getDailyLog('2026-12-05')).toBeUndefined();
+  });
+
+  it('se cierra al elegir el mismo día, con Escape o si el día cambia por otra vía', async () => {
+    await openApp();
+    await openCalendar();
+    await day('2026-12-10').trigger('click');
+    expect(picker().exists()).toBe(false);
+    await openCalendar();
+    await day('2026-12-10').trigger('keydown', { key: 'Escape' });
+    expect(picker().exists()).toBe(false);
+    await openCalendar();
+    await press('Día anterior');
+    expect(picker().exists()).toBe(false);
+  });
+
+  it('cambia de mes sin pasar del actual y se abre en el mes del día visible', async () => {
+    await openApp();
+    await openCalendar();
+    expect(wrapper.find('[aria-label="Mes siguiente"]').attributes('disabled')).toBeDefined();
+    await press('Mes anterior');
+    expect(picker().text()).toContain('Noviembre de 2026');
+    expect(store.selectedDate.value).toBe('2026-12-10');
+    await day('2026-11-20').trigger('click');
+    await settle();
+    await openCalendar();
+    expect(picker().text()).toContain('Noviembre de 2026');
+    await press('Mes siguiente');
+    expect(picker().text()).toContain('Diciembre de 2026');
+  });
+
+  it('no deja ir a días futuros', async () => {
+    await openApp();
+    const next = () => wrapper.find('[aria-label="Día siguiente"]').attributes('disabled');
+    expect(next()).toBeDefined();
+    await openCalendar();
+    expect(day('2026-12-11').attributes('disabled')).toBeDefined();
+    await press('Día anterior');
+    expect(next()).toBeUndefined();
+    await press('Día siguiente');
+    expect(store.selectedDate.value).toBe('2026-12-10');
+    expect(next()).toBeDefined();
   });
 });
 

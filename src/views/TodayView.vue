@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Calendar,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -14,6 +15,7 @@ import {
   Timer,
   X,
 } from '@lucide/vue';
+import DayPicker from '@/components/DayPicker.vue';
 import TimeActionCard from '@/components/TimeActionCard.vue';
 import SyncBadge from '@/components/SyncBadge.vue';
 import { useReganeStore } from '@/composables/useReganeStore';
@@ -57,7 +59,8 @@ const notesInput = ref<string>('');
 const weightDirty = ref(false);
 const notesDirty = ref(false);
 let draftsDate = selectedDate.value;
-const datePickerRef = ref<HTMLInputElement | null>(null);
+const showCalendar = ref(false);
+const calendarToggle = ref<HTMLButtonElement | null>(null);
 
 const showDuplicateConfirm = ref(false);
 const feedbackBanner = ref<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
@@ -158,6 +161,7 @@ watch(
       draftsDate = date;
       weightDirty.value = false;
       notesDirty.value = false;
+      showCalendar.value = false;
       showDuplicateConfirm.value = false;
       feedbackBanner.value = null;
       lastSavedLabel.value = '';
@@ -289,26 +293,15 @@ function goToday() {
   selectDate(getTodayDateString());
 }
 
-function openDatePicker() {
-  const el = datePickerRef.value;
-  if (!el) return;
-  if (typeof el.showPicker === 'function') {
-    try {
-      el.showPicker();
-      return;
-    } catch {
-      // Fallback
-    }
-  }
-  el.focus();
-  el.click();
+function pickDate(date: string) {
+  selectDate(date);
+  closeCalendar();
 }
 
-function onDatePickerChange(event: Event) {
-  const val = (event.target as HTMLInputElement).value;
-  if (val) {
-    selectDate(val);
-  }
+function closeCalendar() {
+  showCalendar.value = false;
+  // El día pulsado desaparece: sin esto, quien usa teclado o lector de pantalla pierde el sitio
+  calendarToggle.value?.focus();
 }
 
 async function openPrefilledForm({ allowResend = false } = {}) {
@@ -363,58 +356,60 @@ function discardPendingConfirmation() {
   <div class="space-y-4">
     <!-- Top Date Switcher + Status Card -->
     <section class="health-card p-4">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5 min-w-0">
-          <button
-            type="button"
-            class="w-8 h-8 rounded-xl border border-gray-200 bg-soft-canvas/70 flex items-center justify-center text-slate-ink hover:bg-gray-100 active:scale-95 transition shrink-0"
-            aria-label="Día anterior"
-            @click="goPrevDay"
-          >
-            <ChevronLeft class="w-4 h-4" />
-          </button>
+      <div class="flex items-center justify-between gap-1.5">
+        <button type="button" class="btn-icon" aria-label="Día anterior" @click="goPrevDay">
+          <ChevronLeft class="w-4 h-4" />
+        </button>
 
-          <button
-            type="button"
-            class="relative px-2 py-1 rounded-xl hover:bg-soft-canvas transition text-left min-w-0"
-            @click="openDatePicker"
-          >
-            <div class="flex items-center gap-1.5">
-              <Calendar class="w-3.5 h-3.5 text-teal-primary shrink-0" />
-              <span class="text-sm font-bold text-slate-ink truncate">{{ dateHeading }}</span>
-            </div>
-            <input
-              ref="datePickerRef"
-              type="date"
-              :value="selectedDate"
-              class="sr-only"
-              aria-label="Seleccionar fecha"
-              @change="onDatePickerChange"
-            />
-          </button>
+        <button
+          ref="calendarToggle"
+          type="button"
+          class="min-w-0 px-2 py-1.5 rounded-xl hover:bg-soft-canvas transition flex items-center justify-center gap-1.5"
+          :aria-expanded="showCalendar"
+          aria-controls="day-picker"
+          @click="showCalendar = !showCalendar"
+        >
+          <Calendar class="w-3.5 h-3.5 text-teal-primary shrink-0" />
+          <span class="text-sm font-bold text-slate-ink">{{ dateHeading }}</span>
+          <ChevronDown
+            class="w-3.5 h-3.5 text-slate-muted shrink-0 transition-transform"
+            :class="showCalendar ? 'rotate-180' : ''"
+          />
+        </button>
 
-          <button
-            type="button"
-            class="w-8 h-8 rounded-xl border border-gray-200 bg-soft-canvas/70 flex items-center justify-center text-slate-ink hover:bg-gray-100 active:scale-95 transition shrink-0"
-            aria-label="Día siguiente"
-            @click="goNextDay"
-          >
-            <ChevronRight class="w-4 h-4" />
-          </button>
-        </div>
-
-        <div class="flex items-center gap-2 shrink-0">
-          <button
-            v-if="!isToday"
-            type="button"
-            class="text-xs font-semibold text-teal-deep hover:bg-teal-primary/15 px-2 py-1 rounded-lg bg-teal-soft transition"
-            @click="goToday"
-          >
-            Hoy
-          </button>
-          <SyncBadge :status="currentLog.syncStatus" />
-        </div>
+        <button
+          type="button"
+          class="btn-icon"
+          aria-label="Día siguiente"
+          :disabled="selectedDate >= todayDate"
+          @click="goNextDay"
+        >
+          <ChevronRight class="w-4 h-4" />
+        </button>
       </div>
+
+      <div class="mt-2.5 flex items-center justify-between gap-2">
+        <SyncBadge :status="currentLog.syncStatus" />
+        <button
+          v-if="!isToday"
+          type="button"
+          class="text-xs font-semibold text-teal-deep hover:bg-teal-primary/15 px-2.5 py-1 rounded-lg bg-teal-soft transition"
+          @click="goToday"
+        >
+          Ir a hoy
+        </button>
+      </div>
+
+      <DayPicker
+        v-if="showCalendar"
+        id="day-picker"
+        class="mt-3.5 pt-3.5 border-t border-gray-100"
+        :selected-date="selectedDate"
+        :logs-by-date="logsByDate"
+        :today="todayDate"
+        @select-date="pickDate"
+        @keydown.esc="closeCalendar"
+      />
 
       <!-- Eating Window & Awake KPI Bar -->
       <div class="mt-3.5 pt-3.5 border-t border-gray-100 grid grid-cols-2 gap-3">
