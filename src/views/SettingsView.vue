@@ -14,7 +14,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import AboutCard from '@/components/AboutCard.vue';
 import { useReganeStore } from '@/composables/useReganeStore';
 import { DEFAULT_GOOGLE_FORM_CONFIG, cloneGoogleFormConfig } from '@/db';

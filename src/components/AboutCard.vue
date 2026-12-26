@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { ChevronDown, ChevronUp, Info } from 'lucide-vue-next';
+import { ChevronDown, ChevronUp, Info } from '@lucide/vue';
 import { APP_VERSION, RELEASES } from '@/services/appVersion';
 import { formatDayMonthYear } from '@/services/timeUtils';
 

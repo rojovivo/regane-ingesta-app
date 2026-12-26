@@ -11,7 +11,7 @@ import {
   Trash2,
   Utensils,
   UtensilsCrossed,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import SyncBadge from '@/components/SyncBadge.vue';
 import MonthCalendar from '@/components/MonthCalendar.vue';
 import { needsSending, useReganeStore } from '@/composables/useReganeStore';
