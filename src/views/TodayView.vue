@@ -755,7 +755,7 @@ function discardPendingConfirmation() {
           'bg-emerald-soft text-emerald-dark border border-emerald-success/20':
             feedbackBanner.type === 'success',
           'bg-red-50 text-red-700 border border-red-200': feedbackBanner.type === 'error',
-          'bg-teal-soft text-teal-dark border border-teal-primary/20':
+          'bg-teal-soft text-teal-deep border border-teal-primary/20':
             feedbackBanner.type === 'info',
         }"
       >

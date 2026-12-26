@@ -31,8 +31,12 @@ describe('contraste de botones y textos', () => {
     ['#FFFFFF', 'emerald-dark'],
     ['emerald-dark', 'emerald-soft'],
     ['emerald-dark', 'soft-canvas'],
+    ['slate-muted', '#FFFFFF'],
+    ['slate-muted', 'soft-canvas'],
+    // gray-100 de Tailwind, fondo de «Borrador»
+    ['slate-muted', '#F3F4F6'],
   ])('%s sobre %s se lee bien', (text, background) => {
-    expect(contrast(colors[text] ?? text, colors[background])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors[text] ?? text, colors[background] ?? background)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('ningún botón lleva letra blanca sobre el turquesa claro', () => {
@@ -46,6 +50,12 @@ describe('contraste de botones y textos', () => {
         .map((line) => `${file}: ${line.trim()}`)
     );
     expect(offenders).toEqual([]);
+  });
+
+  it('teal-dark es para fondos: la letra turquesa usa teal-deep', () => {
+    for (const [file, text] of Object.entries(sources)) {
+      expect(text, file).not.toMatch(/[\s'"]text-teal-dark(?=[\s'"/])/);
+    }
   });
 
   it('el verde claro solo se usa en iconos y adornos, no en letra ni botones', () => {

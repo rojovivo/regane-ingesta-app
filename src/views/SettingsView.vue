@@ -562,7 +562,7 @@ async function handleClearErrorLogs() {
 
         <p
           v-if="errorLogFeedback"
-          class="text-xs font-medium text-teal-dark bg-teal-soft/80 rounded-xl px-3 py-2"
+          class="text-xs font-medium text-teal-deep bg-teal-soft/80 rounded-xl px-3 py-2"
         >
           {{ errorLogFeedback }}
         </p>

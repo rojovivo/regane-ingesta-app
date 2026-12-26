@@ -15,7 +15,7 @@ export default {
         'emerald-dark': '#23794F',
         'emerald-soft': '#EAF7F0',
         'slate-ink': '#111827',
-        'slate-muted': '#6B7280',
+        'slate-muted': '#656C79',
         'soft-canvas': '#F3F5F7',
         'card-surface': '#FFFFFF',
       },
