@@ -2,6 +2,11 @@
 
 La app muestra este archivo en Ajustes: escribe para los participantes, no para desarrolladores.
 
+## 1.13.0 (2026-12-26)
+
+- En móviles estrechos, la ventana de ingesta y la jornada activa se ven enteras en Hoy, sin cortarse.
+- Los botones de color ámbar, como «Abrir de nuevo», son más oscuros para que se lean mejor.
+
 ## 1.12.0 (2026-12-26)
 
 - Las etiquetas turquesa, como «Listo» o «Ventana media», y los textos grises son un poco más oscuros para que se lean mejor.

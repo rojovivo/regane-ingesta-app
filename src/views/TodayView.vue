@@ -423,8 +423,9 @@ function discardPendingConfirmation() {
                 : 'bg-soft-canvas/80 border border-gray-100'
           "
         >
+          <!-- En móviles muy estrechos no caben el icono y la duración entera -->
           <div
-            class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+            class="w-8 h-8 rounded-lg flex max-[359px]:hidden items-center justify-center shrink-0"
             :class="
               eatingWindow?.isInvalid
                 ? 'bg-amber-100 text-amber-700'
@@ -436,7 +437,7 @@ function discardPendingConfirmation() {
           <div class="min-w-0">
             <p class="text-[11px] font-medium text-slate-muted leading-tight">Ventana ingesta</p>
             <p
-              class="text-base font-bold tabular-nums leading-tight mt-0.5 truncate"
+              class="text-base font-bold tabular-nums leading-tight mt-0.5"
               :class="eatingWindow?.isInvalid ? 'text-amber-700' : 'text-slate-ink'"
             >
               {{ eatingWindow ? eatingWindow.formatted : '--h --m' }}
@@ -445,12 +446,12 @@ function discardPendingConfirmation() {
         </div>
 
         <div class="rounded-xl px-3 py-2.5 bg-soft-canvas/80 border border-gray-100 flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-white text-emerald-success shadow-sm flex items-center justify-center shrink-0">
+          <div class="w-8 h-8 rounded-lg bg-white text-emerald-success shadow-sm flex max-[359px]:hidden items-center justify-center shrink-0">
             <Sparkles class="w-4 h-4" />
           </div>
           <div class="min-w-0">
             <p class="text-[11px] font-medium text-slate-muted leading-tight">Jornada activa</p>
-            <p class="text-base font-bold text-slate-ink tabular-nums leading-tight mt-0.5 truncate">
+            <p class="text-base font-bold text-slate-ink tabular-nums leading-tight mt-0.5">
               {{ awakeDuration ?? '--h --m' }}
             </p>
           </div>
@@ -473,7 +474,7 @@ function discardPendingConfirmation() {
       </div>
       <button
         type="button"
-        class="shrink-0 rounded-xl bg-amber-600 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-700 active:scale-95 transition"
+        class="shrink-0 rounded-xl bg-amber-700 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-800 active:scale-95 transition"
         @click="applyLastMealTypoFix"
       >
         Usar {{ lastMealTypo.suggestedTime }}
@@ -721,7 +722,7 @@ function discardPendingConfirmation() {
           </button>
           <button
             type="button"
-            class="flex-1 rounded-xl bg-amber-600 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-700 transition"
+            class="flex-1 rounded-xl bg-amber-700 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-800 transition"
             @click="openPrefilledForm({ allowResend: true })"
           >
             Abrir de nuevo
