@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { AlertCircle, CheckCircle2, Clock, FileEdit } from 'lucide-vue-next';
+import { AlertCircle, CheckCircle2, Clock, FileEdit, RefreshCw } from 'lucide-vue-next';
 import type { SyncStatus } from '@/types/regane';
 
 const props = withDefaults(
@@ -26,6 +26,12 @@ const badgeConfig = computed(() => {
         label: 'Listo',
         classes: 'bg-teal-soft text-teal-dark border-teal-primary/20',
         icon: Clock,
+      };
+    case 'modified':
+      return {
+        label: 'Reenviar',
+        classes: 'bg-amber-50 text-amber-800 border-amber-300',
+        icon: RefreshCw,
       };
     case 'error':
       return {

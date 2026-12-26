@@ -1,4 +1,4 @@
-import type { DailyLog, EatingWindowResult, MonthlySummary } from '@/types/regane';
+import type { DailyLog, EatingWindowResult, MonthlySummary, StampField } from '@/types/regane';
 
 export function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -46,7 +46,8 @@ export function minutesToDurationLabel(totalMinutes: number): string {
 }
 
 /**
- * Regla de negocio: Ventana de ingesta = lastMealTime - firstMealTime
+ * Regla de negocio: Ventana de ingesta = lastMealTime - firstMealTime.
+ * Una última ingesta entre 00:00 y 05:59 anterior a la primera es de la madrugada siguiente.
  */
 export function calculateEatingWindow(
   firstMealTime?: string,
@@ -56,13 +57,15 @@ export function calculateEatingWindow(
   const lastMin = timeToMinutes(lastMealTime);
   if (firstMin === null || lastMin === null) return null;
 
-  const diff = lastMin - firstMin;
+  const crossesMidnight = lastMin < firstMin && isMidnightCrossingSleep(lastMealTime);
+  const diff = lastMin - firstMin + (crossesMidnight ? 24 * 60 : 0);
   if (diff < 0) {
     return {
       minutes: diff,
       hoursDecimal: Number((diff / 60).toFixed(2)),
       formatted: 'Revisar horas',
       isInvalid: true,
+      crossesMidnight: false,
     };
   }
 
@@ -71,18 +74,27 @@ export function calculateEatingWindow(
     hoursDecimal: Number((diff / 60).toFixed(2)),
     formatted: minutesToDurationLabel(diff),
     isInvalid: false,
+    crossesMidnight,
   };
 }
 
+/** A partir de esta ventana, una última ingesta de madrugada parece más una errata que un dato real. */
+const SUSPICIOUS_WINDOW_MINUTES = 18 * 60;
+
 /**
  * Regla anti-erratas: Si lastMealTime < 12:00 (ej. 09:45), sugerir +12h (21:45).
+ * Es solo un aviso: la hora puede ser correcta. Una ingesta de madrugada plausible no lo muestra.
  */
 export function detectLastMealTypo(
-  lastMealTime?: string
+  lastMealTime?: string,
+  firstMealTime?: string
 ): { suggestedTime: string; message: string } | null {
   const mins = timeToMinutes(lastMealTime);
   if (mins === null) return null;
   if (mins >= 12 * 60) return null;
+
+  const window = calculateEatingWindow(firstMealTime, lastMealTime);
+  if (window?.crossesMidnight && window.minutes < SUSPICIOUS_WINDOW_MINUTES) return null;
 
   const hours = Math.floor(mins / 60);
   const minutes = mins % 60;
@@ -101,6 +113,43 @@ export function isMidnightCrossingSleep(sleepTime?: string): boolean {
   const mins = timeToMinutes(sleepTime);
   if (mins === null) return false;
   return mins >= 0 && mins <= 5 * 60 + 59;
+}
+
+/**
+ * Día al que pertenece un "Ahora". Última ingesta y dormir, de madrugada, cierran el día anterior
+ * si este tiene actividad y el nuevo aún no ha empezado (sin hora de despertar).
+ */
+export function resolveStampDate(
+  field: StampField,
+  time: string,
+  today: string,
+  logsByDate: ReadonlyMap<string, DailyLog>
+): string {
+  const closesTheDay = field === 'lastMealTime' || field === 'sleepTime';
+  if (!closesTheDay || !isMidnightCrossingSleep(time)) return today;
+  if (logsByDate.get(today)?.wakeUpTime) return today;
+
+  const yesterday = shiftDateString(today, -1);
+  const yesterdayLog = logsByDate.get(yesterday);
+  return yesterdayLog?.wakeUpTime || yesterdayLog?.firstMealTime ? yesterday : today;
+}
+
+/** Tras este tiempo en segundo plano se entiende que el usuario empieza una sesión nueva. */
+const NEW_SESSION_MS = 60 * 60 * 1000;
+
+/**
+ * Decide si al volver a la app hay que saltar a hoy en lugar de seguir en el día que se veía.
+ * Una vuelta rápida con un envío sin confirmar no salta, para no perder la pregunta de confirmación.
+ */
+export function shouldReturnToToday(params: {
+  hiddenMs: number;
+  dayChanged: boolean;
+  followsToday: boolean;
+  awaitingConfirmation: boolean;
+}): boolean {
+  const { hiddenMs, dayChanged, followsToday, awaitingConfirmation } = params;
+  if (hiddenMs >= NEW_SESSION_MS) return followsToday || dayChanged;
+  return followsToday && dayChanged && !awaitingConfirmation;
 }
 
 /**

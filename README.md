@@ -25,6 +25,12 @@ npm install
 npm run dev
 ```
 
+Tests:
+
+```bash
+npm test
+```
+
 Compilación de producción:
 
 ```bash

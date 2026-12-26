@@ -14,7 +14,7 @@ import {
 } from 'lucide-vue-next';
 import SyncBadge from '@/components/SyncBadge.vue';
 import MonthCalendar from '@/components/MonthCalendar.vue';
-import { useReganeStore } from '@/composables/useReganeStore';
+import { needsSending, useReganeStore } from '@/composables/useReganeStore';
 import {
   calculateEatingWindow,
   calculateMonthlySummaries,
@@ -27,7 +27,7 @@ import {
   shiftYearMonth,
 } from '@/services/timeUtils';
 
-const { logs, logsByDate, openDateInToday, removeLog } = useReganeStore();
+const { logs, logsByDate, todayDate, openDateInToday, removeLog } = useReganeStore();
 
 const selectedMonth = ref<string>(getCurrentYearMonth());
 const showAllMonths = ref(false);
@@ -46,7 +46,7 @@ const monthSummary = computed(() => {
 });
 
 const pendingLogsInView = computed(() =>
-  filteredLogs.value.filter((l) => l.syncStatus === 'ready' || l.syncStatus === 'error')
+  filteredLogs.value.filter((l) => needsSending(l.syncStatus))
 );
 
 function prevMonth() {
@@ -166,6 +166,7 @@ async function handleDelete(date: string) {
         v-if="!showAllMonths"
         :year-month="selectedMonth"
         :logs-by-date="logsByDate"
+        :today="todayDate"
         @select-date="openDateInToday"
       />
 
