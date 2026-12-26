@@ -31,6 +31,13 @@ Tests:
 npm test
 ```
 
+Tests e2e, que usan la app compilada en un móvil simulado (Chrome y el motor de Safari). Todo lo externo está bloqueado: nunca llega nada a un formulario real. La primera vez hay que descargar los navegadores:
+
+```bash
+npx playwright install chromium webkit
+npm run test:e2e
+```
+
 Compilación de producción:
 
 ```bash
