@@ -23,6 +23,7 @@ import {
 } from '@/db';
 import {
   deriveFormResponseUrl,
+  isShortGoogleFormUrl,
   isValidGoogleFormUrl,
   normalizeGoogleFormViewUrl,
 } from '@/services/googleForms';
@@ -46,7 +47,7 @@ const {
 
 const formUrlInput = ref(formConfig.value.viewFormUrl);
 const configSavedMsg = ref('');
-const configErrorMsg = ref('');
+const rejectedFormUrl = ref('');
 
 // Backup / diagnostics state
 const backupMsg = ref('');
@@ -67,9 +68,15 @@ watch(
 );
 
 const hasValidFormUrl = computed(() => isValidGoogleFormUrl(formUrlInput.value));
+// Al intentar guardarlo, o si se guardó cuando la app aún lo aceptaba; no mientras se escribe
+const showFormUrlError = computed(
+  () =>
+    Boolean(formUrlInput.value.trim()) &&
+    !hasValidFormUrl.value &&
+    [rejectedFormUrl.value, formConfig.value.viewFormUrl].includes(formUrlInput.value)
+);
 
 async function saveFormUrl() {
-  configErrorMsg.value = '';
   const cleanedUrl = normalizeGoogleFormViewUrl(formUrlInput.value);
 
   if (!cleanedUrl) {
@@ -84,8 +91,8 @@ async function saveFormUrl() {
   }
 
   if (!isValidGoogleFormUrl(cleanedUrl)) {
-    configErrorMsg.value =
-      'Introduce un enlace válido de Google Forms (debe empezar por https://docs.google.com/forms/... o https://forms.gle/...).';
+    configSavedMsg.value = '';
+    rejectedFormUrl.value = formUrlInput.value;
     return;
   }
 
@@ -264,10 +271,20 @@ async function handleClearErrorLogs() {
         </div>
 
         <p
-          v-if="configErrorMsg"
+          v-if="showFormUrlError"
           class="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"
+          role="alert"
         >
-          {{ configErrorMsg }}
+          <template v-if="isShortGoogleFormUrl(formUrlInput)">
+            Con este enlace corto, el formulario se abriría vacío. Ábrelo en el navegador, copia la
+            dirección larga que aparece arriba y pégala aquí: empieza por
+            <strong>docs.google.com/forms</strong>.
+          </template>
+          <template v-else>
+            Este enlace no sirve para responder el formulario. Pega el que te envió el equipo del
+            estudio: empieza por <strong>docs.google.com/forms</strong> y contiene la palabra
+            <strong>viewform</strong>.
+          </template>
         </p>
 
         <button type="button" class="w-full btn-primary" @click="saveFormUrl">

@@ -8,16 +8,23 @@ export interface GoogleFormSubmitResult {
   error?: string;
 }
 
+/** Página para responder: /forms/d/e/ID/viewform, también con cuenta (/u/0) o dominio (/a/dominio). */
+const ANSWER_FORM_PATH = /^(\/a\/[^/]+)?\/forms(\/u\/\d+)?\/d\/(e\/)?[\w-]+\/viewform$/;
+
 export function isValidGoogleFormUrl(rawUrl: string): boolean {
-  const trimmed = rawUrl.trim();
-  if (!trimmed) return false;
   try {
-    const parsed = new URL(trimmed);
-    const host = parsed.hostname.toLowerCase();
-    return (
-      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
-      (host === 'docs.google.com' || host === 'forms.gle')
-    );
+    const { protocol, hostname, pathname } = new URL(normalizeGoogleFormViewUrl(rawUrl));
+    if (protocol !== 'https:' && protocol !== 'http:') return false;
+    return hostname === 'docs.google.com' && ANSWER_FORM_PATH.test(pathname);
+  } catch {
+    return false;
+  }
+}
+
+/** Los enlaces cortos abren el formulario vacío: al redirigir, Google descarta los datos rellenados. */
+export function isShortGoogleFormUrl(rawUrl: string): boolean {
+  try {
+    return new URL(rawUrl.trim()).hostname === 'forms.gle';
   } catch {
     return false;
   }
@@ -28,8 +35,11 @@ export function normalizeGoogleFormViewUrl(rawUrl: string): string {
   if (!trimmed) return '';
   try {
     const url = new URL(trimmed);
-    url.pathname = url.pathname.replace(/\/formResponse\/?$/i, '/viewform');
+    // Google da error con «/viewform/» o en mayúsculas; «closedform» es el mismo formulario cerrado
+    url.pathname = url.pathname.replace(/\/(viewform|formResponse|closedform)\/?$/i, '/viewform');
     url.searchParams.delete('usp');
+    // Con edit2 se modificaría una respuesta ya enviada en vez de crear una nueva
+    url.searchParams.delete('edit2');
     return url.toString();
   } catch {
     return trimmed;
