@@ -2,6 +2,12 @@
 
 La app muestra este archivo en Ajustes: escribe para los participantes, no para desarrolladores.
 
+## 1.9.0 (2026-12-26)
+
+- En Hoy, al tocar la fecha se abre un calendario con los días enviados, pendientes y faltantes. Toca uno para ir a ese día.
+- La fecha se ve siempre entera, sin cortarse.
+- Ya no se puede pasar a días futuros, para no anotar por error en el día equivocado.
+
 ## 1.8.0 (2026-12-26)
 
 - Los botones turquesa son un poco más oscuros para que se lean mejor.
