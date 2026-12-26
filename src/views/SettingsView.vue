@@ -261,7 +261,7 @@ async function handleClearErrorLogs() {
 
         <div
           v-if="hasValidFormUrl"
-          class="rounded-xl bg-emerald-soft border border-emerald-success/20 px-3 py-2 flex items-center gap-2 text-xs text-emerald-success font-medium"
+          class="rounded-xl bg-emerald-soft border border-emerald-success/20 px-3 py-2 flex items-center gap-2 text-xs text-emerald-dark font-medium"
         >
           <CheckCircle2 class="w-4 h-4 shrink-0" />
           <span>
@@ -294,7 +294,7 @@ async function handleClearErrorLogs() {
 
         <p
           v-if="configSavedMsg"
-          class="text-xs font-semibold text-emerald-success bg-emerald-soft rounded-xl px-3 py-2"
+          class="text-xs font-semibold text-emerald-dark bg-emerald-soft rounded-xl px-3 py-2"
         >
           {{ configSavedMsg }}
         </p>
@@ -431,7 +431,7 @@ async function handleClearErrorLogs() {
 
       <p
         v-if="backupMsg"
-        class="text-xs font-medium text-emerald-success bg-emerald-soft rounded-xl px-3 py-2"
+        class="text-xs font-medium text-emerald-dark bg-emerald-soft rounded-xl px-3 py-2"
       >
         {{ backupMsg }}
       </p>

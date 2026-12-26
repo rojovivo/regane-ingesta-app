@@ -10,7 +10,9 @@ export default {
         // Letra sobre teal-soft y botones al pasar el cursor
         'teal-deep': '#116669',
         'teal-soft': '#E6F6F7',
+        // Iconos, gráficas y adornos: para letra y botones verdes está emerald-dark
         'emerald-success': '#2E9E68',
+        'emerald-dark': '#23794F',
         'emerald-soft': '#EAF7F0',
         'slate-ink': '#111827',
         'slate-muted': '#6B7280',

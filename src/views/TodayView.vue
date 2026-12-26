@@ -486,7 +486,7 @@ function discardPendingConfirmation() {
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-muted">
           Registro rápido de horarios
         </h2>
-        <span v-if="lastSavedLabel" class="text-[11px] font-medium text-emerald-success">
+        <span v-if="lastSavedLabel" class="text-[11px] font-medium text-emerald-dark">
           {{ lastSavedLabel }}
         </span>
       </div>
@@ -752,7 +752,7 @@ function discardPendingConfirmation() {
         v-if="feedbackBanner"
         class="rounded-xl p-3 text-xs font-medium flex items-start justify-between gap-2"
         :class="{
-          'bg-emerald-soft text-emerald-success border border-emerald-success/20':
+          'bg-emerald-soft text-emerald-dark border border-emerald-success/20':
             feedbackBanner.type === 'success',
           'bg-red-50 text-red-700 border border-red-200': feedbackBanner.type === 'error',
           'bg-teal-soft text-teal-dark border border-teal-primary/20':

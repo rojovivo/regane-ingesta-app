@@ -100,7 +100,7 @@ const headerSubtitle = computed(() => {
     <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-4 pb-24">
       <div
         v-if="shortcutNotice"
-        class="mb-4 rounded-card border border-emerald-success/25 bg-emerald-soft px-3.5 py-3 text-xs font-medium text-emerald-success flex items-center justify-between gap-2 shadow-sm"
+        class="mb-4 rounded-card border border-emerald-success/25 bg-emerald-soft px-3.5 py-3 text-xs font-medium text-emerald-dark flex items-center justify-between gap-2 shadow-sm"
         role="status"
       >
         <div class="flex items-center gap-2 min-w-0">

@@ -18,7 +18,7 @@ const badgeConfig = computed(() => {
     case 'sent':
       return {
         label: 'Enviado',
-        classes: 'bg-emerald-soft text-emerald-success border-emerald-success/20',
+        classes: 'bg-emerald-soft text-emerald-dark border-emerald-success/20',
         icon: CheckCircle2,
       };
     case 'ready':

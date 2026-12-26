@@ -140,12 +140,12 @@ async function handleDelete(date: string) {
         </div>
 
         <div class="rounded-xl bg-emerald-soft/70 p-2.5">
-          <p class="text-[11px] text-emerald-success">Cambio peso</p>
+          <p class="text-[11px] text-emerald-dark">Cambio peso</p>
           <p
             class="text-base font-bold tabular-nums mt-0.5"
             :class="
               monthSummary.weightDeltaKg !== null && monthSummary.weightDeltaKg <= 0
-                ? 'text-emerald-success'
+                ? 'text-emerald-dark'
                 : 'text-slate-ink'
             "
           >
@@ -275,7 +275,7 @@ async function handleDelete(date: string) {
 
             <p
               v-if="log.syncStatus === 'sent' && formatSentAt(log.sentAt)"
-              class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-success tabular-nums"
+              class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-dark tabular-nums"
             >
               <CheckCircle2 class="w-3 h-3 shrink-0" />
               <span>Enviado el {{ formatSentAt(log.sentAt) }}</span>
