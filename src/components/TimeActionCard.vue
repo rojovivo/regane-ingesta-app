@@ -91,24 +91,47 @@ function openPicker() {
           : 'hover:border-gray-200',
     ]"
   >
-    <!-- Header row -->
-    <div class="flex items-start justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <div
-          class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-          :class="iconMeta.bg"
-        >
-          <component :is="iconMeta.component" class="w-4 h-4" />
-        </div>
-        <div class="min-w-0">
-          <h3 class="text-xs font-semibold text-slate-ink leading-tight truncate">
-            {{ title }}
-          </h3>
-          <p v-if="subtitle" class="text-[11px] text-slate-muted leading-tight truncate">
-            {{ subtitle }}
-          </p>
-        </div>
+    <!-- Header row. En móviles estrechos se quitan iconos para que quepan los textos -->
+    <div class="flex items-center gap-2 max-[374px]:gap-1.5">
+      <div
+        class="w-8 h-8 max-[374px]:w-7 max-[374px]:h-7 rounded-xl flex max-[359px]:hidden items-center justify-center shrink-0"
+        :class="iconMeta.bg"
+      >
+        <component :is="iconMeta.component" class="w-4 h-4" />
       </div>
+      <div class="min-w-0">
+        <h3 class="text-xs font-semibold text-slate-ink leading-tight">
+          {{ title }}
+        </h3>
+        <p v-if="subtitle" class="text-[11px] text-slate-muted leading-tight">
+          {{ subtitle }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Time value display -->
+    <div class="flex items-center gap-1">
+      <button
+        type="button"
+        class="flex-1 min-w-0 text-left group focus:outline-none"
+        @click="openPicker"
+      >
+        <div class="flex items-baseline gap-1.5">
+          <span
+            class="text-2xl max-[359px]:text-xl max-[359px]:leading-none font-bold tracking-tight tabular-nums leading-none transition-colors"
+            :class="isFilled ? 'text-slate-ink group-hover:text-teal-dark' : 'text-gray-300'"
+          >
+            {{ modelValue || '--:--' }}
+          </span>
+          <span
+            v-if="isMidnight && isFilled"
+            class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-600"
+            title="Pertenece al registro de hoy aunque pase de medianoche"
+          >
+            +1d
+          </span>
+        </div>
+      </button>
 
       <button
         v-if="isFilled"
@@ -121,34 +144,11 @@ function openPicker() {
       </button>
     </div>
 
-    <!-- Time value display -->
-    <button
-      type="button"
-      class="text-left group focus:outline-none"
-      @click="openPicker"
-    >
-      <div class="flex items-baseline gap-1.5">
-        <span
-          class="text-2xl font-bold tracking-tight tabular-nums leading-none transition-colors"
-          :class="isFilled ? 'text-slate-ink group-hover:text-teal-dark' : 'text-gray-300'"
-        >
-          {{ modelValue || '--:--' }}
-        </span>
-        <span
-          v-if="isMidnight && isFilled"
-          class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-600"
-          title="Pertenece al registro de hoy aunque pase de medianoche"
-        >
-          +1d
-        </span>
-      </div>
-    </button>
-
     <!-- Actions: Quick "Ahora" + native time input -->
-    <div class="flex items-center gap-1.5 pt-0.5">
+    <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
       <button
         type="button"
-        class="flex-1 inline-flex items-center justify-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold transition active:scale-[0.97]"
+        class="flex-1 inline-flex items-center justify-center gap-1 rounded-xl px-2.5 max-[359px]:px-1.5 py-2 text-xs font-semibold transition active:scale-[0.97]"
         :class="
           isFilled
             ? 'bg-teal-soft text-teal-deep hover:bg-teal-primary/15'
@@ -156,12 +156,12 @@ function openPicker() {
         "
         @click="emit('stamp-now')"
       >
-        <Clock class="w-3.5 h-3.5" />
+        <Clock class="w-3.5 h-3.5 max-[374px]:hidden" />
         <span>Ahora</span>
       </button>
 
       <label
-        class="relative inline-flex items-center justify-center rounded-xl border border-gray-200 bg-soft-canvas/80 px-2.5 py-2 text-xs font-medium text-slate-muted hover:text-slate-ink hover:bg-gray-100 cursor-pointer transition"
+        class="relative inline-flex items-center justify-center rounded-xl border border-gray-200 bg-soft-canvas/80 px-2.5 max-[359px]:px-1.5 py-2 text-xs font-medium text-slate-muted hover:text-slate-ink hover:bg-gray-100 cursor-pointer transition"
         :title="`Elegir hora manual para ${title}`"
       >
         <span>Editar</span>
