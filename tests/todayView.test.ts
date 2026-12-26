@@ -88,6 +88,20 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('tarjetas de horas', () => {
+  it('la «×» solo sale con la hora puesta y borra esa hora, no las demás', async () => {
+    await saveDailyLog({ date: '2026-12-10', ...FULL_DAY, sleepTime: undefined });
+    await openApp();
+    expect(wrapper.find('[aria-label="Borrar hora de Dormir"]').exists()).toBe(false);
+
+    await wrapper.find('[aria-label="Borrar hora de Primera ingesta"]').trigger('click');
+    await settle();
+    const log = await getDailyLog('2026-12-10');
+    expect(log?.firstMealTime).toBeUndefined();
+    expect(log).toMatchObject({ wakeUpTime: '07:30', lastMealTime: '20:00' });
+  });
+});
+
 describe('envío', () => {
   it.each([
     ['de mañana', '11:30', '09:00'],

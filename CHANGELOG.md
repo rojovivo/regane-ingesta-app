@@ -2,6 +2,11 @@
 
 La app muestra este archivo en Ajustes: escribe para los participantes, no para desarrolladores.
 
+## 1.14.0 (2026-12-26)
+
+- En Hoy, los títulos de las cuatro tarjetas de horas se leen enteros, también en móviles estrechos.
+- La «×» para borrar una hora está ahora al lado de la hora.
+
 ## 1.13.0 (2026-12-26)
 
 - En móviles estrechos, la ventana de ingesta y la jornada activa se ven enteras en Hoy, sin cortarse.
