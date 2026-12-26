@@ -23,6 +23,7 @@ import {
 } from '@/db';
 import {
   deriveFormResponseUrl,
+  isShortGoogleFormUrl,
   isValidGoogleFormUrl,
   normalizeGoogleFormViewUrl,
 } from '@/services/googleForms';
@@ -274,9 +275,16 @@ async function handleClearErrorLogs() {
           class="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"
           role="alert"
         >
-          Este enlace no sirve para responder el formulario. Pega el que te envió el equipo del
-          estudio: empieza por <strong>docs.google.com/forms</strong> y contiene la palabra
-          <strong>viewform</strong>.
+          <template v-if="isShortGoogleFormUrl(formUrlInput)">
+            Con este enlace corto, el formulario se abriría vacío. Ábrelo en el navegador, copia la
+            dirección larga que aparece arriba y pégala aquí: empieza por
+            <strong>docs.google.com/forms</strong>.
+          </template>
+          <template v-else>
+            Este enlace no sirve para responder el formulario. Pega el que te envió el equipo del
+            estudio: empieza por <strong>docs.google.com/forms</strong> y contiene la palabra
+            <strong>viewform</strong>.
+          </template>
         </p>
 
         <button type="button" class="w-full btn-primary" @click="saveFormUrl">

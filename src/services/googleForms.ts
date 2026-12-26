@@ -15,10 +15,16 @@ export function isValidGoogleFormUrl(rawUrl: string): boolean {
   try {
     const { protocol, hostname, pathname } = new URL(normalizeGoogleFormViewUrl(rawUrl));
     if (protocol !== 'https:' && protocol !== 'http:') return false;
-    return (
-      hostname === 'forms.gle' ||
-      (hostname === 'docs.google.com' && ANSWER_FORM_PATH.test(pathname))
-    );
+    return hostname === 'docs.google.com' && ANSWER_FORM_PATH.test(pathname);
+  } catch {
+    return false;
+  }
+}
+
+/** Los enlaces cortos abren el formulario vacío: al redirigir, Google descarta los datos rellenados. */
+export function isShortGoogleFormUrl(rawUrl: string): boolean {
+  try {
+    return new URL(rawUrl.trim()).hostname === 'forms.gle';
   } catch {
     return false;
   }

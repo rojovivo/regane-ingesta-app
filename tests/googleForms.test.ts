@@ -66,7 +66,6 @@ describe('enlace del formulario', () => {
     'https://docs.google.com/forms/d/1abcDEF-gh_i/viewform',
     'https://docs.google.com/forms/u/0/d/e/1FAIpQLSd-abc_123/viewform',
     'https://docs.google.com/a/universidad.es/forms/d/e/1FAIpQLSd-abc_123/viewform',
-    'https://forms.gle/AbCdEf123456',
   ])('acepta %s', (url) => {
     expect(isValidGoogleFormUrl(url)).toBe(true);
     // Lo que se guarda en Ajustes tiene que seguir valiendo en Hoy
@@ -76,6 +75,7 @@ describe('enlace del formulario', () => {
   it.each([
     '',
     'viewform',
+    'https://forms.gle/AbCdEf123456',
     'https://docs.google.com/spreadsheets/d/1abcDEF/edit#gid=0',
     'https://docs.google.com/document/d/1abcDEF/edit',
     'https://docs.google.com/forms/',

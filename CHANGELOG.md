@@ -5,6 +5,7 @@ La app muestra este archivo en Ajustes: escribe para los participantes, no para 
 ## 1.10.0 (2026-12-26)
 
 - En Ajustes, la app comprueba que el enlace que pegas sirve para responder el formulario del estudio. Si has copiado otro, como una hoja de cálculo o el enlace para editarlo, te dice cuál tienes que pegar.
+- Los enlaces cortos (forms.gle) ya no sirven, porque abren el formulario vacío. Si usabas uno, la app te explica en Ajustes cómo conseguir el largo.
 - Si ya tenías guardado un enlace correcto, no tienes que hacer nada.
 
 ## 1.9.0 (2026-12-26)

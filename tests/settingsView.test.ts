@@ -7,9 +7,11 @@ import TodayView from '@/views/TodayView.vue';
 
 const store = useReganeStore();
 const GOOD = 'https://docs.google.com/forms/d/e/abc/viewform';
+const SHORT = 'https://forms.gle/AbCdEf123456';
 const SHEET = 'https://docs.google.com/spreadsheets/d/abc/edit';
 const VALID = 'Enlace de Google Forms válido';
 const REJECTED = 'Este enlace no sirve para responder el formulario';
+const SHORT_REJECTED = 'Con este enlace corto, el formulario se abriría vacío';
 let wrapper: VueWrapper;
 
 async function settle() {
@@ -58,14 +60,26 @@ describe('enlace del formulario en Ajustes', () => {
     expect((await getGoogleFormConfig()).viewFormUrl).toBe(GOOD);
   });
 
-  it('explica qué pasa si ya había guardado un enlace que no sirve', async () => {
-    await saveConfig(SHEET);
+  it('no guarda un enlace corto y explica cómo conseguir el largo', async () => {
+    wrapper = mount(SettingsView);
+    await typeUrl(SHORT);
+    expect(wrapper.text()).not.toContain(VALID);
+    await save();
+    expect(wrapper.find('[role="alert"]').text()).toContain(SHORT_REJECTED);
+    expect((await getGoogleFormConfig()).viewFormUrl).toBe('');
+  });
+
+  it.each([
+    ['una hoja de cálculo', SHEET, REJECTED],
+    ['un enlace corto', SHORT, SHORT_REJECTED],
+  ])('explica qué pasa si ya había guardado %s', async (_label, url, message) => {
+    await saveConfig(url);
     wrapper = mount(TodayView);
     await settle();
     expect(wrapper.text()).toContain('Configura el enlace del formulario REGANE en Ajustes');
     wrapper.unmount();
 
     wrapper = mount(SettingsView);
-    expect(wrapper.text()).toContain(REJECTED);
+    expect(wrapper.find('[role="alert"]').text()).toContain(message);
   });
 });
