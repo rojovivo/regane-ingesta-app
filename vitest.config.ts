@@ -13,5 +13,7 @@ export default defineConfig({
     environment: 'happy-dom',
     include: ['tests/**/*.test.ts'],
     setupFiles: ['tests/setup.ts'],
+    // Sin esto Vitest vacía los .css y los tests de aspecto no verían los botones
+    css: true,
   },
 });

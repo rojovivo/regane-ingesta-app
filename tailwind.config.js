@@ -4,8 +4,11 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Iconos y adornos: con letra blanca no se lee bien, para eso está teal-dark
         'teal-primary': '#1FA3A8',
         'teal-dark': '#178387',
+        // Letra sobre teal-soft y botones al pasar el cursor
+        'teal-deep': '#116669',
         'teal-soft': '#E6F6F7',
         'emerald-success': '#2E9E68',
         'emerald-soft': '#EAF7F0',

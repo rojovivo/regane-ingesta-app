@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Solo los caracteres latinos: el español no necesita más y se guarda para usar la app sin internet */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
+
 @layer base {
   html {
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -23,7 +32,7 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-teal-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-teal-dark active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-teal-dark px-4 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-teal-deep active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
   }
 
   .btn-success {

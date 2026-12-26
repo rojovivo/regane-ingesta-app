@@ -407,7 +407,7 @@ function discardPendingConfirmation() {
           <button
             v-if="!isToday"
             type="button"
-            class="text-xs font-semibold text-teal-primary hover:text-teal-dark px-2 py-1 rounded-lg bg-teal-soft transition"
+            class="text-xs font-semibold text-teal-deep hover:bg-teal-primary/15 px-2 py-1 rounded-lg bg-teal-soft transition"
             @click="goToday"
           >
             Hoy
@@ -624,7 +624,7 @@ function discardPendingConfirmation() {
           v-for="chip in quickNoteChips"
           :key="chip"
           type="button"
-          class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-soft-canvas text-slate-muted hover:bg-teal-soft hover:text-teal-dark transition"
+          class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-soft-canvas text-slate-muted hover:bg-teal-soft hover:text-teal-deep transition"
           @click="appendQuickNote(chip)"
         >
           + {{ chip }}
@@ -678,7 +678,7 @@ function discardPendingConfirmation() {
         <button
           v-if="!hasValidFormUrl"
           type="button"
-          class="shrink-0 inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-teal-dark border border-amber-300 shadow-sm hover:bg-teal-soft transition"
+          class="shrink-0 inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-teal-deep border border-amber-300 shadow-sm hover:bg-teal-soft transition"
           @click="activeTab = 'settings'"
         >
           <Settings2 class="w-3.5 h-3.5" />

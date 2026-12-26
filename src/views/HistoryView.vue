@@ -108,7 +108,7 @@ async function handleDelete(date: string) {
           class="text-xs font-semibold px-2.5 py-1.5 rounded-xl transition"
           :class="
             showAllMonths
-              ? 'bg-teal-primary text-white'
+              ? 'bg-teal-dark text-white'
               : 'bg-soft-canvas text-slate-muted hover:text-slate-ink'
           "
           @click="showAllMonths = !showAllMonths"
