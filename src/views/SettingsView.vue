@@ -23,12 +23,17 @@ import {
   isValidGoogleFormUrl,
   normalizeGoogleFormViewUrl,
 } from '@/services/googleForms';
-import { getTodayDateString, shiftDateString } from '@/services/timeUtils';
+import { parseBackup } from '@/services/backup';
+import { downloadFile } from '@/services/downloadFile';
+import { formatSentAt, getTodayDateString, shiftDateString } from '@/services/timeUtils';
 
 const {
   logs,
   errorLogs,
   formConfig,
+  backupState,
+  isStoragePersisted,
+  downloadBackup,
   updateFormConfig,
   importLogs,
   loadDemoLogs,
@@ -42,6 +47,7 @@ const configErrorMsg = ref('');
 
 // Backup / diagnostics state
 const backupMsg = ref('');
+const backupIssues = ref<string[]>([]);
 const confirmResetAll = ref(false);
 const showDiagnostics = ref(false);
 const errorLogFeedback = ref('');
@@ -90,17 +96,10 @@ async function saveFormUrl() {
   }, 3000);
 }
 
-function exportJsonBackup() {
-  const blob = new Blob([JSON.stringify(logs.value, null, 2)], {
-    type: 'application/json',
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `regane-copia-${getTodayDateString()}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-  backupMsg.value = `Copia descargada con ${logs.value.length} día(s).`;
+async function exportJsonBackup() {
+  backupIssues.value = [];
+  const count = await downloadBackup();
+  backupMsg.value = `Copia descargada con ${count} día(s).`;
 }
 
 function exportCsvBackup() {
@@ -131,13 +130,8 @@ function exportCsvBackup() {
     ].join(',')
   );
   const csv = [header.join(','), ...rows].join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `regane-registros-${getTodayDateString()}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadFile(csv, 'text/csv;charset=utf-8;', `regane-registros-${getTodayDateString()}.csv`);
+  backupIssues.value = [];
   backupMsg.value = `Tabla CSV descargada con ${logs.value.length} día(s).`;
 }
 
@@ -145,15 +139,17 @@ async function handleJsonImport(event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
+  backupIssues.value = [];
   try {
-    const text = await file.text();
-    const parsed = JSON.parse(text) as DailyLog[];
-    if (!Array.isArray(parsed)) throw new Error('Formato inválido');
-    const valid = parsed.filter((item) => item && typeof item.date === 'string');
-    const count = await importLogs(valid);
-    backupMsg.value = `Restaurados ${count} registro(s) correctamente.`;
+    const { logs: validLogs, issues } = parseBackup(await file.text());
+    const count = await importLogs(validLogs);
+    backupIssues.value = issues;
+    backupMsg.value =
+      count > 0
+        ? `Restaurados ${count} registro(s) correctamente.`
+        : 'El archivo no contiene ningún registro válido. No se ha cambiado nada.';
   } catch {
-    backupMsg.value = 'No se pudo leer el archivo de copia de seguridad.';
+    backupMsg.value = 'No se pudo leer el archivo de copia de seguridad. No se ha cambiado nada.';
   } finally {
     input.value = '';
   }
@@ -232,15 +228,11 @@ async function copyErrorReport() {
 }
 
 function exportErrorLogsJson() {
-  const blob = new Blob([JSON.stringify(errorLogs.value, null, 2)], {
-    type: 'application/json',
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `regane-error-logs-${getTodayDateString()}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadFile(
+    JSON.stringify(errorLogs.value, null, 2),
+    'application/json',
+    `regane-error-logs-${getTodayDateString()}.json`
+  );
   errorLogFeedback.value = `Exportados ${errorLogs.value.length} evento(s).`;
 }
 
@@ -327,8 +319,25 @@ async function handleClearErrorLogs() {
           <p class="text-[11px] text-slate-muted">
             {{ logs.length }} día(s) guardados en tu dispositivo (funciona sin internet)
           </p>
+          <p class="text-[11px] text-slate-muted">
+            Última copia: {{ formatSentAt(backupState.lastBackupAt) || 'nunca' }}
+          </p>
         </div>
       </div>
+
+      <p
+        v-if="logs.length > 0"
+        class="text-[11px] rounded-xl px-3 py-2"
+        :class="
+          isStoragePersisted ? 'bg-emerald-soft text-slate-ink' : 'bg-amber-50 text-amber-900'
+        "
+      >
+        {{
+          isStoragePersisted
+            ? 'El navegador no borrará tus datos aunque falte espacio. Si desinstalas la app o cambias de móvil, sí se pierden: guarda copias.'
+            : 'El navegador podría borrar tus datos si falta espacio. Instala la app en el móvil y guarda copias.'
+        }}
+      </p>
 
       <div class="grid grid-cols-2 gap-2">
         <button type="button" class="btn-secondary py-2.5 text-xs" @click="exportJsonBackup">
@@ -404,6 +413,16 @@ async function handleClearErrorLogs() {
       >
         {{ backupMsg }}
       </p>
+      <div
+        v-if="backupIssues.length > 0"
+        class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2"
+        role="alert"
+      >
+        <p class="font-bold">Datos no válidos que no se han restaurado:</p>
+        <ul class="mt-1 list-disc pl-4 max-h-32 overflow-y-auto">
+          <li v-for="(issue, index) in backupIssues" :key="index">{{ issue }}</li>
+        </ul>
+      </div>
     </section>
 
     <!-- Compact Collapsible Diagnostics / Error Log Card -->

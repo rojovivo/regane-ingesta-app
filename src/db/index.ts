@@ -1,5 +1,12 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { AppErrorLog, DailyLog, GoogleFormConfig, StampField, SyncStatus } from '@/types/regane';
+import type {
+  AppErrorLog,
+  BackupState,
+  DailyLog,
+  GoogleFormConfig,
+  StampField,
+  SyncStatus,
+} from '@/types/regane';
 import { resolveStampDate, shiftDateString } from '@/services/timeUtils';
 
 export const DEFAULT_GOOGLE_FORM_CONFIG: GoogleFormConfig = {
@@ -44,6 +51,7 @@ class ReganeDatabase extends Dexie {
 export const db = new ReganeDatabase();
 
 const GOOGLE_FORM_CONFIG_KEY = 'googleFormConfig';
+const BACKUP_STATE_KEY = 'backupState';
 
 export function hasCoreMilestones(log: Partial<DailyLog>): boolean {
   return Boolean(log.wakeUpTime && log.firstMealTime && log.lastMealTime && log.sleepTime);
@@ -310,6 +318,19 @@ export async function saveGoogleFormConfig(config: GoogleFormConfig): Promise<vo
       formResponseUrl: plain.formResponseUrl.trim(),
       entryIds: plain.entryIds,
     },
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function getBackupState(): Promise<BackupState> {
+  const record = await db.appSettings.get(BACKUP_STATE_KEY);
+  return (record?.value as BackupState | undefined) ?? {};
+}
+
+export async function saveBackupState(state: BackupState): Promise<void> {
+  await db.appSettings.put({
+    key: BACKUP_STATE_KEY,
+    value: { ...state },
     updatedAt: new Date().toISOString(),
   });
 }

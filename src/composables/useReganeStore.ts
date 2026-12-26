@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue';
 import type {
   AppErrorLog,
+  BackupState,
   DailyLog,
   GoogleFormConfig,
   StampField,
@@ -15,10 +16,12 @@ import {
   deleteDailyLog,
   getAllDailyLogs,
   getAllErrorLogs,
+  getBackupState,
   getGoogleFormConfig,
   importDailyLogs,
   insertDemoLogs,
   markDailyLogSent,
+  saveBackupState,
   saveDailyLog,
   saveGoogleFormConfig,
   stampDailyLog,
@@ -29,6 +32,8 @@ import {
   formatDateHeading,
   shouldReturnToToday,
 } from '@/services/timeUtils';
+import { BACKUP_SNOOZE_DAYS, getBackupReminder } from '@/services/backup';
+import { downloadFile } from '@/services/downloadFile';
 import { subscribeErrorLogs } from '@/services/errorLogger';
 
 const STAMP_FIELD_LABELS: Record<StampField, string> = {
@@ -46,6 +51,9 @@ const todayDate = ref<string>(getTodayDateString());
 const selectedDate = ref<string>(todayDate.value);
 // Registro tal y como se abrió en el formulario, a la espera de que el usuario confirme el envío
 const pendingConfirmation = ref<DailyLog | null>(null);
+const backupState = ref<BackupState>({});
+// true: el navegador se compromete a no borrar los datos si falta espacio
+const isStoragePersisted = ref(false);
 const isLoaded = ref(false);
 const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true);
 const shortcutNotice = ref<string | null>(null);
@@ -56,6 +64,7 @@ let followsToday = true;
 let rolloverPending = false;
 let hiddenSince: { time: number; date: string } | null = null;
 let listenersBound = false;
+let persistenceRequested = false;
 
 const DAY_CHECK_INTERVAL_MS = 30_000;
 
@@ -80,17 +89,56 @@ export function useReganeStore() {
       listenersBound = true;
     }
 
-    const [allLogs, cfg, storedErrors] = await Promise.all([
+    const [allLogs, cfg, storedErrors, storedBackupState] = await Promise.all([
       getAllDailyLogs(),
       getGoogleFormConfig(),
       getAllErrorLogs(),
+      getBackupState(),
     ]);
     logs.value = allLogs;
     formConfig.value = cfg;
     errorLogs.value = storedErrors;
+    backupState.value = storedBackupState;
+    if (allLogs.length > 0) void requestPersistentStorage();
     isLoaded.value = true;
 
     await processShortcutFromUrl();
+  }
+
+  /** Se pide cuando ya hay algo que proteger: algunos navegadores preguntan al usuario. */
+  async function requestPersistentStorage() {
+    if (persistenceRequested || !navigator.storage?.persist) return;
+    persistenceRequested = true;
+    try {
+      isStoragePersisted.value =
+        (await navigator.storage.persisted()) || (await navigator.storage.persist());
+    } catch {
+      isStoragePersisted.value = false;
+    }
+  }
+
+  async function updateBackupState(state: BackupState) {
+    await saveBackupState(state);
+    backupState.value = state;
+  }
+
+  async function downloadBackup(): Promise<number> {
+    // La marca es anterior a la lectura: un cambio simultáneo queda como pendiente de copiar
+    const lastBackupAt = new Date().toISOString();
+    await refreshLogs();
+    downloadFile(
+      JSON.stringify(logs.value, null, 2),
+      'application/json',
+      `regane-copia-${getTodayDateString()}.json`
+    );
+    await updateBackupState({ lastBackupAt });
+    return logs.value.length;
+  }
+
+  async function snoozeBackupReminder() {
+    const until = new Date();
+    until.setDate(until.getDate() + BACKUP_SNOOZE_DAYS);
+    await updateBackupState({ ...backupState.value, snoozedUntil: until.toISOString() });
   }
 
   function isAwaitingConfirmation(): boolean {
@@ -240,6 +288,7 @@ export function useReganeStore() {
     logs.value = [];
     errorLogs.value = [];
     formConfig.value = cloneGoogleFormConfig(DEFAULT_GOOGLE_FORM_CONFIG);
+    backupState.value = {};
     pendingConfirmation.value = null;
     selectToday();
   }
@@ -249,6 +298,7 @@ export function useReganeStore() {
     explicitStatus?: SyncStatus
   ): Promise<DailyLog> {
     const saved = await saveDailyLog(input, explicitStatus);
+    void requestPersistentStorage();
     await refreshLogs();
     return saved;
   }
@@ -266,8 +316,12 @@ export function useReganeStore() {
   }
 
   async function importLogs(newLogs: DailyLog[]): Promise<number> {
+    const wasEmpty = (await getAllDailyLogs()).length === 0;
     const count = await importDailyLogs(newLogs);
     await refreshLogs();
+    // En una app vacía, todo lo que hay ahora ya está en el archivo restaurado
+    if (wasEmpty && count > 0) await updateBackupState({ lastBackupAt: new Date().toISOString() });
+    if (count > 0) void requestPersistentStorage();
     return count;
   }
 
@@ -304,6 +358,12 @@ export function useReganeStore() {
     () => logs.value.filter((l) => needsSending(l.syncStatus)).length
   );
 
+  const backupReminder = computed(() => {
+    // todayDate hace que se reevalúe al cambiar el día con la app abierta
+    void todayDate.value;
+    return getBackupReminder(logs.value, backupState.value);
+  });
+
   const logsByDate = computed(() => {
     const map = new Map<string, DailyLog>();
     for (const log of logs.value) {
@@ -325,6 +385,11 @@ export function useReganeStore() {
     isOnline,
     pendingSyncCount,
     shortcutNotice,
+    backupState,
+    backupReminder,
+    isStoragePersisted,
+    downloadBackup,
+    snoozeBackupReminder,
     initStore,
     clearShortcutNotice,
     refreshLogs,

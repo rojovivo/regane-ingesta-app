@@ -16,6 +16,15 @@ export function shiftDateString(dateStr: string, deltaDays: number): string {
   return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
 }
 
+/** 'YYYY-MM-DD' que existe en el calendario (rechaza 2026-02-31) */
+export function isRealDate(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    shiftDateString(value, 0) === value
+  );
+}
+
 export function getCurrentTimeHHmm(): string {
   const now = new Date();
   return `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;

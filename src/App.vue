@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onErrorCaptured, onMounted, ref, watch } from 'vue';
 import { Activity, CheckCircle2, WifiOff, X } from 'lucide-vue-next';
+import BackupReminder from '@/components/BackupReminder.vue';
 import BottomNav from '@/components/BottomNav.vue';
 import TodayView from '@/views/TodayView.vue';
 import HistoryView from '@/views/HistoryView.vue';
@@ -145,6 +146,7 @@ const headerSubtitle = computed(() => {
         </div>
       </div>
       <template v-else>
+        <BackupReminder v-if="activeTab === 'today'" />
         <TodayView v-if="activeTab === 'today'" />
         <HistoryView v-else-if="activeTab === 'history'" />
         <StatsView v-else-if="activeTab === 'stats'" />
