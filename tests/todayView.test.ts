@@ -101,6 +101,22 @@ describe('envío', () => {
     expect(url.searchParams.get('entry.451678632')).toBe('2026-12-10');
   });
 
+  it('aclara al estudio una última ingesta de madrugada sin cambiar la nota guardada', async () => {
+    await saveDailyLog({ date: '2026-12-10', ...FULL_DAY, lastMealTime: '00:30', notes: 'viaje' });
+    await openApp();
+    expect(wrapper.text()).toContain('«Última ingesta a las 00:30 del día siguiente»');
+    await click('Enviar a Google Forms');
+    expect(openedParams(0).get('entry.1138439840')).toBe(
+      'Última ingesta a las 00:30 del día siguiente. viaje'
+    );
+    expect(notesField().element.value).toBe('viaje');
+    expect((await getDailyLog('2026-12-10'))?.notes).toBe('viaje');
+
+    await store.upsertLog({ date: '2026-12-10', lastMealTime: '22:00' });
+    await settle();
+    expect(wrapper.text()).not.toContain('del día siguiente');
+  });
+
   it('sigue bloqueando horas incoherentes', async () => {
     await saveDailyLog({ date: '2026-12-10', ...FULL_DAY, firstMealTime: '14:00', lastMealTime: '09:45' });
     await openApp();

@@ -2,6 +2,10 @@
 
 La app muestra este archivo en Ajustes: escribe para los participantes, no para desarrolladores.
 
+## 1.6.0 (2026-12-26)
+
+- Si tu última ingesta es de madrugada, la app se lo aclara al estudio en las observaciones. No tienes que escribir nada.
+
 ## 1.5.0 (2026-12-26)
 
 - La tabla para Excel se abre bien en español: cada dato en su columna, con tildes y títulos claros.
