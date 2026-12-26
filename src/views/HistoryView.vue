@@ -197,8 +197,7 @@ async function handleDelete(date: string) {
     >
       <p class="text-sm font-bold text-slate-ink">Sin registros en este periodo</p>
       <p class="text-xs text-slate-muted">
-        Empieza registrando tus horarios en la pestaña Hoy o importa tus notas desde Google Keep en
-        Ajustes.
+        Empieza registrando tus horarios en la pestaña Hoy o restaura una copia en Ajustes.
       </p>
     </section>
 

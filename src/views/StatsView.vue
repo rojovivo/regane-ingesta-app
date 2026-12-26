@@ -236,14 +236,14 @@ const weightChartOptions: ChartOptions<'line'> = {
     <section v-if="logs.length === 0" class="health-card p-8 text-center space-y-3">
       <p class="text-sm font-bold text-slate-ink">Todavía no hay datos para analizar</p>
       <p class="text-xs text-slate-muted">
-        Registra tus primeros días en Hoy o importa tu historial desde Google Keep en Ajustes.
+        Registra tus primeros días en Hoy o restaura una copia en Ajustes.
       </p>
       <div class="flex justify-center gap-2 pt-1">
         <button type="button" class="btn-primary py-2 text-xs" @click="goToToday">
           Ir a Hoy
         </button>
         <button type="button" class="btn-secondary py-2 text-xs" @click="activeTab = 'settings'">
-          Importar / Demo
+          Restaurar / Demo
         </button>
       </div>
     </section>

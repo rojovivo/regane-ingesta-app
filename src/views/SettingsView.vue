@@ -23,7 +23,6 @@ import {
   isValidGoogleFormUrl,
   normalizeGoogleFormViewUrl,
 } from '@/services/googleForms';
-import { parseKeepNotes } from '@/services/keepParser';
 import { getTodayDateString, shiftDateString } from '@/services/timeUtils';
 
 const {
@@ -40,11 +39,6 @@ const {
 const formUrlInput = ref(formConfig.value.viewFormUrl);
 const configSavedMsg = ref('');
 const configErrorMsg = ref('');
-
-// Keep importer state
-const keepRawText = ref('');
-const keepPreview = ref<DailyLog[]>([]);
-const keepImportMsg = ref('');
 
 // Backup / diagnostics state
 const backupMsg = ref('');
@@ -94,23 +88,6 @@ async function saveFormUrl() {
   setTimeout(() => {
     configSavedMsg.value = '';
   }, 3000);
-}
-
-function analyzeKeepText() {
-  keepImportMsg.value = '';
-  keepPreview.value = parseKeepNotes(keepRawText.value);
-  if (keepPreview.value.length === 0) {
-    keepImportMsg.value =
-      'No se detectaron fechas válidas. Usa formatos como "15/10/2026" o "2026-10-15".';
-  }
-}
-
-async function confirmKeepImport() {
-  if (keepPreview.value.length === 0) return;
-  const count = await importLogs(keepPreview.value);
-  keepImportMsg.value = `Se importaron ${count} registro(s) correctamente.`;
-  keepPreview.value = [];
-  keepRawText.value = '';
 }
 
 function exportJsonBackup() {
@@ -221,8 +198,6 @@ async function loadDemoData() {
 
 async function handleResetAllData() {
   await resetAllData();
-  keepPreview.value = [];
-  keepRawText.value = '';
   expandedErrorId.value = null;
   confirmResetAll.value = false;
   backupMsg.value = 'Base de datos vaciada por completo. Todos los registros han sido eliminados.';
@@ -339,80 +314,6 @@ async function handleClearErrorLogs() {
           {{ configSavedMsg }}
         </p>
       </div>
-    </section>
-
-    <!-- Google Keep Importer Card -->
-    <section class="health-card p-4 space-y-3">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-emerald-soft text-emerald-success flex items-center justify-center shrink-0">
-          <Upload class="w-4 h-4" />
-        </div>
-        <div>
-          <h2 class="text-sm font-bold text-slate-ink">Importar notas de Google Keep</h2>
-          <p class="text-[11px] text-slate-muted">
-            Pega tus registros antiguos para traer tu historial a la app
-          </p>
-        </div>
-      </div>
-
-      <textarea
-        v-model="keepRawText"
-        rows="4"
-        class="field-input text-xs"
-        placeholder="Ejemplo:
-15/10/2026 ✔️ Despertar 07:30, 1ª ingesta 09:15, Última 19:45, Dormir 00:10, 99.4 kg (día de revisión 2)
-16/10/2026 07:40 09:30 20:00 23:45 99.1 kg"
-      />
-
-      <div class="flex gap-2">
-        <button
-          type="button"
-          class="btn-secondary flex-1 py-2.5 text-xs"
-          :disabled="!keepRawText.trim()"
-          @click="analyzeKeepText"
-        >
-          Analizar texto
-        </button>
-        <button
-          v-if="keepPreview.length > 0"
-          type="button"
-          class="btn-success flex-1 py-2.5 text-xs"
-          @click="confirmKeepImport"
-        >
-          Importar {{ keepPreview.length }} día(s)
-        </button>
-      </div>
-
-      <div
-        v-if="keepPreview.length > 0"
-        class="rounded-xl border border-gray-200 divide-y divide-gray-100 max-h-52 overflow-y-auto bg-soft-canvas/50"
-      >
-        <div
-          v-for="item in keepPreview"
-          :key="item.date"
-          class="p-2.5 text-xs flex items-center justify-between gap-2"
-        >
-          <div>
-            <p class="font-bold text-slate-ink">
-              {{ item.date }}
-              <span v-if="item.syncStatus === 'sent'" class="text-emerald-success ml-1">✔️</span>
-            </p>
-            <p class="text-[11px] text-slate-muted tabular-nums">
-              {{ item.wakeUpTime || '--' }} · {{ item.firstMealTime || '--' }} ·
-              {{ item.lastMealTime || '--' }} · {{ item.sleepTime || '--' }}
-              <span v-if="item.weightKg"> · {{ item.weightKg }} kg</span>
-            </p>
-            <p v-if="item.notes" class="text-[11px] text-teal-dark truncate">{{ item.notes }}</p>
-          </div>
-        </div>
-      </div>
-
-      <p
-        v-if="keepImportMsg"
-        class="text-xs font-medium text-teal-dark bg-teal-soft/80 rounded-xl px-3 py-2"
-      >
-        {{ keepImportMsg }}
-      </p>
     </section>
 
     <!-- Backup Card -->

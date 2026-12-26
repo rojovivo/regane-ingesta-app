@@ -9,7 +9,7 @@ Aplicación web progresiva (**PWA Offline-First**) para ayudar a participantes d
 - **App Shortcuts en Android:** al mantener pulsado el icono de la PWA instalada (o arrastrar cada acceso directo al escritorio), puedes registrar en 1 toque *Despertar*, *1ª ingesta*, *Última ingesta* o *Dormir*.
 - **Envío transparente a Google Forms:** cada participante pega en **Ajustes** el enlace del formulario facilitado por el equipo investigador; la app valida que estén todos los campos obligatorios y abre el formulario pre-rellenado usando la sesión de Google del propio móvil.
 - **Historial con calendario mensual interactivo:** vista visual de días enviados, pendientes y faltantes, fecha y hora real de envío y acceso directo para completar días atrasados.
-- **Estadísticas y copias de seguridad:** gráficas de ventana de ingesta y evolución de peso (`Chart.js`), resumen mensual automático, importador de notas de Google Keep y exportación a JSON/CSV.
+- **Estadísticas y copias de seguridad:** gráficas de ventana de ingesta y evolución de peso (`Chart.js`), resumen mensual automático, copia de seguridad en JSON y exportación a CSV.
 
 ## Instalación en el móvil
 
