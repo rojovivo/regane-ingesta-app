@@ -3,6 +3,9 @@ export type SyncStatus = 'draft' | 'ready' | 'sent' | 'modified' | 'error';
 
 export type TabId = 'today' | 'history' | 'stats' | 'settings';
 
+/** Los 4 hitos diarios que se pueden anotar con "Ahora" */
+export type StampField = 'wakeUpTime' | 'firstMealTime' | 'lastMealTime' | 'sleepTime';
+
 export interface DailyLog {
   date: string;                 // 'YYYY-MM-DD' (Primary Key)
   wakeUpTime?: string;          // 'HH:mm'

@@ -1,4 +1,4 @@
-import type { DailyLog, EatingWindowResult, MonthlySummary } from '@/types/regane';
+import type { DailyLog, EatingWindowResult, MonthlySummary, StampField } from '@/types/regane';
 
 export function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -120,7 +120,7 @@ export function isMidnightCrossingSleep(sleepTime?: string): boolean {
  * si este tiene actividad y el nuevo aún no ha empezado (sin hora de despertar).
  */
 export function resolveStampDate(
-  field: 'wakeUpTime' | 'firstMealTime' | 'lastMealTime' | 'sleepTime',
+  field: StampField,
   time: string,
   today: string,
   logsByDate: ReadonlyMap<string, DailyLog>

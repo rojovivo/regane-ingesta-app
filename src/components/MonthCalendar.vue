@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { CheckCircle2, CircleAlert, Clock } from 'lucide-vue-next';
 import type { DailyLog } from '@/types/regane';
-import { getTodayDateString, pad2 } from '@/services/timeUtils';
+import { pad2 } from '@/services/timeUtils';
 
 type DayCellStatus = 'sent' | 'pending' | 'missing' | 'future';
 
@@ -17,6 +17,7 @@ interface CalendarCell {
 const props = defineProps<{
   yearMonth: string;
   logsByDate: Map<string, DailyLog>;
+  today: string;
 }>();
 
 const emit = defineEmits<{
@@ -30,7 +31,7 @@ const calendarData = computed(() => {
   const daysInMonth = new Date(year, month, 0).getDate();
   const firstDayJs = new Date(year, month - 1, 1).getDay();
   const leadingBlanks = (firstDayJs + 6) % 7;
-  const today = getTodayDateString();
+  const today = props.today;
 
   const cells: CalendarCell[] = [];
   let sentCount = 0;

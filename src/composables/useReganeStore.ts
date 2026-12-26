@@ -1,5 +1,12 @@
 import { computed, ref } from 'vue';
-import type { AppErrorLog, DailyLog, GoogleFormConfig, SyncStatus, TabId } from '@/types/regane';
+import type {
+  AppErrorLog,
+  DailyLog,
+  GoogleFormConfig,
+  StampField,
+  SyncStatus,
+  TabId,
+} from '@/types/regane';
 import {
   DEFAULT_GOOGLE_FORM_CONFIG,
   clearAllDatabaseData,
@@ -14,17 +21,15 @@ import {
   markDailyLogSent,
   saveDailyLog,
   saveGoogleFormConfig,
+  stampDailyLog,
 } from '@/db';
 import {
   getCurrentTimeHHmm,
   getTodayDateString,
   formatDateHeading,
-  resolveStampDate,
   shouldReturnToToday,
 } from '@/services/timeUtils';
 import { subscribeErrorLogs } from '@/services/errorLogger';
-
-export type StampField = 'wakeUpTime' | 'firstMealTime' | 'lastMealTime' | 'sleepTime';
 
 const STAMP_FIELD_LABELS: Record<StampField, string> = {
   wakeUpTime: 'Despertar',
@@ -110,21 +115,31 @@ export function useReganeStore() {
       hiddenSince = { time: Date.now(), date: getTodayDateString() };
       return;
     }
+    // Otra ventana puede haber cambiado los datos mientras tanto
+    void refreshLogs();
+
     const hidden = hiddenSince;
     hiddenSince = null;
-    if (!hidden) return;
+    if (!hidden) {
+      checkDayChange();
+      return;
+    }
 
     const today = getTodayDateString();
+    const dayChanged = hidden.date !== today;
     todayDate.value = today;
     if (
       shouldReturnToToday({
         hiddenMs: Date.now() - hidden.time,
-        dayChanged: hidden.date !== today,
+        dayChanged,
         followsToday,
         awaitingConfirmation: isAwaitingConfirmation(),
       })
     ) {
       selectToday();
+    } else if (dayChanged) {
+      // checkDayChange lo hará cuando se resuelva la confirmación pendiente
+      rolloverPending = followsToday;
     }
   }
 
@@ -147,32 +162,35 @@ export function useReganeStore() {
     field: StampField,
     { keepExisting = false } = {}
   ): Promise<{ saved: boolean }> {
-    const nowTime = getCurrentTimeHHmm();
-    const today = getTodayDateString();
+    const time = getCurrentTimeHHmm();
     const visibleDate = selectedDate.value;
-    const targetDate = followsToday
-      ? resolveStampDate(field, nowTime, today, logsByDate.value)
-      : visibleDate;
+    const { date, saved, existingTime } = await stampDailyLog({
+      field,
+      time,
+      today: getTodayDateString(),
+      visibleDate,
+      visibleTime: logsByDate.value.get(visibleDate)?.[field],
+      followsToday,
+      keepExisting,
+    });
+    await refreshLogs();
 
-    if (targetDate !== visibleDate) {
-      selectDate(targetDate);
+    if (date !== visibleDate && selectedDate.value === visibleDate) {
+      selectDate(date);
       // Es un salto automático, no una elección del usuario
       followsToday = true;
     }
 
     const label = STAMP_FIELD_LABELS[field];
-    const dayLabel = formatDateHeading(targetDate);
-    const existingTime = logsByDate.value.get(targetDate)?.[field];
-    if (existingTime && (keepExisting || targetDate !== visibleDate)) {
+    const dayLabel = formatDateHeading(date);
+    if (!saved) {
       shortcutNotice.value = `${label} ya estaba anotado a las ${existingTime} (${dayLabel}). Puedes editarlo si lo necesitas.`;
-      return { saved: false };
+    } else if (keepExisting || date !== visibleDate) {
+      shortcutNotice.value = `${label} registrado a las ${time} (${dayLabel}).`;
+    } else {
+      shortcutNotice.value = null;
     }
-
-    await upsertLog({ date: targetDate, [field]: nowTime });
-    if (keepExisting || targetDate !== visibleDate) {
-      shortcutNotice.value = `${label} registrado a las ${nowTime} (${dayLabel}).`;
-    }
-    return { saved: true };
+    return { saved };
   }
 
   function isValidStampField(value: string | null): value is StampField {
@@ -243,6 +261,7 @@ export function useReganeStore() {
 
   async function removeLog(date: string): Promise<void> {
     await deleteDailyLog(date);
+    if (pendingConfirmation.value?.date === date) pendingConfirmation.value = null;
     await refreshLogs();
   }
 

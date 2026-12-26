@@ -117,6 +117,19 @@ describe('importar', () => {
     expect((await getDailyLog(DATE))?.syncStatus).toBe('modified');
   });
 
+  it('un peso importado no hereda la hora de otra medición', async () => {
+    const imported = { date: DATE, syncStatus: 'draft', createdAt: 'x', updatedAt: 'x' } as DailyLog;
+    await saveDailyLog({ date: DATE, weightKg: 82, weightTimestamp: '07:30:00' });
+
+    await importDailyLogs([{ ...imported, notes: 'sin peso' }, { ...imported, weightKg: 82 }]);
+    expect((await getDailyLog(DATE))?.weightTimestamp).toBe('07:30:00');
+
+    await importDailyLogs([{ ...imported, weightKg: 91 }]);
+    const log = await getDailyLog(DATE);
+    expect(log?.weightKg).toBe(91);
+    expect(log?.weightTimestamp).toBeUndefined();
+  });
+
   it('restaura una copia completa en una app vacía', async () => {
     const sent = await saveSentDay();
     await db.dailyLogs.clear();
@@ -130,6 +143,7 @@ describe('datos de prueba', () => {
 
   it('se cargan con la app vacía', async () => {
     expect(await insertDemoLogs(demo)).toBe(1);
+    expect(await getDailyLog(DATE)).toMatchObject(FULL_DAY);
   });
 
   it('no tocan nada si ya hay registros', async () => {

@@ -27,7 +27,7 @@ import {
   shiftYearMonth,
 } from '@/services/timeUtils';
 
-const { logs, logsByDate, openDateInToday, removeLog } = useReganeStore();
+const { logs, logsByDate, todayDate, openDateInToday, removeLog } = useReganeStore();
 
 const selectedMonth = ref<string>(getCurrentYearMonth());
 const showAllMonths = ref(false);
@@ -166,6 +166,7 @@ async function handleDelete(date: string) {
         v-if="!showAllMonths"
         :year-month="selectedMonth"
         :logs-by-date="logsByDate"
+        :today="todayDate"
         @select-date="openDateInToday"
       />
 

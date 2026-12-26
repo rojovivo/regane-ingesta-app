@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { AppErrorLog, DailyLog, GoogleFormConfig, SyncStatus } from '@/types/regane';
+import type { AppErrorLog, DailyLog, GoogleFormConfig, StampField, SyncStatus } from '@/types/regane';
+import { resolveStampDate, shiftDateString } from '@/services/timeUtils';
 
 export const DEFAULT_GOOGLE_FORM_CONFIG: GoogleFormConfig = {
   viewFormUrl: '',
@@ -119,6 +120,43 @@ export async function saveDailyLog(
   });
 }
 
+export interface StampRequest {
+  field: StampField;
+  time: string;
+  today: string;
+  visibleDate: string;          // día que muestra la pantalla
+  visibleTime?: string;         // hora que el usuario ve anotada en ese día
+  followsToday: boolean;        // false: el usuario eligió visibleDate a propósito
+  keepExisting: boolean;        // true: no sustituir nunca una hora anterior
+}
+
+/**
+ * Anota una hora decidiendo el día con los datos guardados, no con los que muestra la pantalla:
+ * otra ventana puede haberlos cambiado. Solo sustituye una hora si es la que el usuario veía.
+ */
+export async function stampDailyLog(
+  request: StampRequest
+): Promise<{ date: string; saved: boolean; existingTime?: string }> {
+  const { field, time, today, visibleDate, visibleTime, followsToday, keepExisting } = request;
+  return db.transaction('rw', db.dailyLogs, async () => {
+    const candidates = await db.dailyLogs.bulkGet([
+      today,
+      shiftDateString(today, -1),
+      visibleDate,
+    ]);
+    const stored = new Map(candidates.flatMap((log) => (log ? [[log.date, log] as const] : [])));
+
+    const date = followsToday ? resolveStampDate(field, time, today, stored) : visibleDate;
+    const existingTime = stored.get(date)?.[field];
+    const replacesVisibleTime =
+      !keepExisting && date === visibleDate && existingTime === visibleTime;
+    if (existingTime && !replacesVisibleTime) return { date, saved: false, existingTime };
+
+    await saveDailyLog({ date, [field]: time });
+    return { date, saved: true };
+  });
+}
+
 /**
  * Marca un día como enviado. `submitted` es lo que se abrió en el formulario: si el registro
  * cambió desde entonces, el estudio no tiene la última versión y el día queda como 'modified'.
@@ -202,6 +240,13 @@ export function mergeImportedLog(existing: DailyLog | undefined, imported: Daily
   const merged: DailyLog = {
     ...existing,
     ...definedFields,
+    // Peso y hora son una misma medición: un peso nuevo no hereda la hora del anterior
+    weightTimestamp:
+      incoming.weightKg === undefined
+        ? existing.weightTimestamp
+        : incoming.weightKg === existing.weightKg
+          ? (incoming.weightTimestamp ?? existing.weightTimestamp)
+          : incoming.weightTimestamp,
     createdAt: existing.createdAt,
     updatedAt: new Date().toISOString(),
   };
