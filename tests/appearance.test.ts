@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import palette from 'tailwindcss/colors';
 import indexHtml from '../index.html?raw';
 // @ts-expect-error La configuración de Tailwind es JavaScript sin tipos
 import tailwindConfig from '../tailwind.config.js';
@@ -50,6 +51,18 @@ describe('contraste de botones y textos', () => {
         .map((line) => `${file}: ${line.trim()}`)
     );
     expect(offenders).toEqual([]);
+  });
+
+  it('la letra blanca se lee bien sobre los colores de Tailwind', () => {
+    const buttons = Object.values(sources)
+      .flatMap((text) => text.split('\n'))
+      .filter((line) => /[\s'"]text-white(?=[\s'"])/.test(line))
+      .flatMap((line) => [...line.matchAll(/[\s'"](?:hover:)?bg-(amber|red)-(\d{3})(?=[\s'"])/g)]);
+    expect(buttons.length).toBeGreaterThan(4);
+    for (const [, name, shade] of buttons) {
+      const color = (palette as unknown as Record<string, Record<string, string>>)[name][shade];
+      expect(contrast('#FFFFFF', color), `${name}-${shade}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('teal-dark es para fondos: la letra turquesa usa teal-deep', () => {
