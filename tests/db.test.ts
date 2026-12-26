@@ -4,6 +4,7 @@ import {
   getDailyLog,
   importDailyLogs,
   markDailyLogSent,
+  restoreDailyLogs,
   saveDailyLog,
 } from '@/db';
 import type { DailyLog } from '@/types/regane';
@@ -141,5 +142,92 @@ describe('importar', () => {
     await db.dailyLogs.clear();
     await importDailyLogs([sent]);
     expect(await getDailyLog(DATE)).toEqual(sent);
+  });
+});
+
+describe('restaurar sobre datos más recientes', () => {
+  const OLD = '2020-01-01T00:00:00.000Z';
+  const NEW = '2100-01-01T00:00:00.000Z';
+  const copyOf = (log: DailyLog, changes: Partial<DailyLog> = {}): DailyLog => ({
+    ...log,
+    updatedAt: OLD,
+    ...changes,
+  });
+
+  it('avisa sin escribir nada, tampoco en los días sin conflicto', async () => {
+    const current = await saveDailyLog({ ...FULL_DAY, lastMealTime: '21:30' });
+    const copy = [copyOf(current, { lastMealTime: '20:00' }), copyOf(current, { date: '2026-12-02' })];
+
+    expect(await restoreDailyLogs(copy)).toEqual({
+      count: 0,
+      conflicts: [
+        { date: DATE, changes: [{ field: 'lastMealTime', current: '21:30', restored: '20:00' }] },
+      ],
+    });
+    expect(await db.dailyLogs.toArray()).toEqual([current]);
+  });
+
+  it('restaura todo si se aceptan los conflictos', async () => {
+    const current = await saveDailyLog({ ...FULL_DAY, lastMealTime: '21:30', notes: 'nueva' });
+    const copy = [
+      copyOf(current, { lastMealTime: '20:00', notes: undefined }),
+      copyOf(current, { date: '2026-12-02' }),
+    ];
+    const { conflicts } = await restoreDailyLogs(copy);
+
+    expect(await restoreDailyLogs(copy, conflicts)).toEqual({ count: 2, conflicts: [] });
+    expect(await getDailyLog(DATE)).toMatchObject({ lastMealTime: '20:00', notes: 'nueva' });
+    expect(await getDailyLog('2026-12-02')).toBeDefined();
+  });
+
+  it('vuelve a avisar si los datos cambian antes de confirmar', async () => {
+    const current = await saveDailyLog({ ...FULL_DAY, lastMealTime: '21:30' });
+    const copy = [copyOf(current, { lastMealTime: '20:00' })];
+    const { conflicts } = await restoreDailyLogs(copy);
+    await saveDailyLog({ date: DATE, lastMealTime: '22:15' });
+
+    const second = await restoreDailyLogs(copy, conflicts);
+    expect(second.conflicts[0].changes[0].current).toBe('22:15');
+    expect((await getDailyLog(DATE))?.lastMealTime).toBe('22:15');
+  });
+
+  it('avisa si volvería un dato que se había borrado', async () => {
+    const copy = [copyOf(await saveDailyLog(FULL_DAY))];
+    await saveDailyLog({ date: DATE, sleepTime: undefined });
+    expect((await restoreDailyLogs(copy)).conflicts[0].changes).toEqual([
+      { field: 'sleepTime', current: undefined, restored: '23:30' },
+    ]);
+  });
+
+  it('avisa si un día ya reenviado volvería a quedar pendiente', async () => {
+    const sent = await saveSentDay();
+    const copy = [copyOf(sent, { syncStatus: 'modified', sentAt: OLD })];
+    expect((await restoreDailyLogs(copy)).conflicts[0].changes).toEqual([
+      { field: 'syncStatus', current: 'sent', restored: 'modified' },
+      { field: 'sentAt', current: sent.sentAt, restored: OLD },
+    ]);
+  });
+
+  it('no avisa si la copia no cambia nada, solo le faltan datos o es más reciente', async () => {
+    const sent = await saveSentDay();
+    const noConflict = { count: 1, conflicts: [] };
+    expect(await restoreDailyLogs([copyOf(sent)])).toEqual(noConflict);
+    expect(
+      await restoreDailyLogs([copyOf(sent, { notes: undefined, syncStatus: 'ready', sentAt: undefined })])
+    ).toEqual(noConflict);
+    expect(await restoreDailyLogs([copyOf(sent, { notes: 'otra', updatedAt: NEW })])).toEqual(
+      noConflict
+    );
+    expect((await getDailyLog(DATE))?.notes).toBe('otra');
+  });
+
+  it('avisa si en la copia no consta cuándo se modificó el día', async () => {
+    const current = await saveDailyLog(FULL_DAY);
+    const undated = copyOf(current, { wakeUpTime: '06:00', updatedAt: '' });
+    expect((await restoreDailyLogs([undated])).conflicts).toHaveLength(1);
+
+    await db.dailyLogs.clear();
+    expect((await restoreDailyLogs([undated])).count).toBe(1);
+    expect(Date.parse((await getDailyLog(DATE))!.updatedAt)).not.toBeNaN();
   });
 });

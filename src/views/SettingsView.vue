@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import {
   Bug,
   Check,
@@ -16,16 +16,20 @@ import {
 } from '@lucide/vue';
 import AboutCard from '@/components/AboutCard.vue';
 import { useReganeStore } from '@/composables/useReganeStore';
-import { DEFAULT_GOOGLE_FORM_CONFIG, cloneGoogleFormConfig } from '@/db';
+import {
+  DEFAULT_GOOGLE_FORM_CONFIG,
+  cloneGoogleFormConfig,
+  type RestoreConflict,
+} from '@/db';
 import {
   deriveFormResponseUrl,
   isValidGoogleFormUrl,
   normalizeGoogleFormViewUrl,
 } from '@/services/googleForms';
-import { parseBackup } from '@/services/backup';
+import { describeRestoreConflict, parseBackup, type ParsedBackup } from '@/services/backup';
 import { buildCsv } from '@/services/csv';
 import { downloadFile } from '@/services/downloadFile';
-import { formatSentAt, getTodayDateString } from '@/services/timeUtils';
+import { formatDateHeading, formatSentAt, getTodayDateString } from '@/services/timeUtils';
 
 const {
   logs,
@@ -35,7 +39,7 @@ const {
   isStoragePersisted,
   downloadBackup,
   updateFormConfig,
-  importLogs,
+  restoreLogs,
   wipeErrorLogs,
   resetAllData,
 } = useReganeStore();
@@ -47,6 +51,9 @@ const configErrorMsg = ref('');
 // Backup / diagnostics state
 const backupMsg = ref('');
 const backupIssues = ref<string[]>([]);
+// Copia a la espera de que el usuario acepte sustituir datos más recientes
+const pendingRestore = ref<{ backup: ParsedBackup; conflicts: RestoreConflict[] } | null>(null);
+const restoreWarning = ref<HTMLElement | null>(null);
 const confirmResetAll = ref(false);
 const showDiagnostics = ref(false);
 const errorLogFeedback = ref('');
@@ -111,19 +118,47 @@ function exportCsvBackup() {
   backupMsg.value = `Tabla CSV descargada con ${logs.value.length} día(s).`;
 }
 
+async function restoreBackup(backup: ParsedBackup, accepted?: RestoreConflict[]) {
+  const { count, conflicts } = await restoreLogs(backup.logs, accepted);
+  if (conflicts.length > 0) {
+    backupMsg.value = '';
+    pendingRestore.value = { backup, conflicts };
+    // En el móvil, la barra inferior taparía los botones
+    await nextTick();
+    restoreWarning.value?.scrollIntoView({ block: 'center' });
+    return;
+  }
+  backupIssues.value = backup.issues;
+  backupMsg.value =
+    count > 0
+      ? `Restaurados ${count} registro(s) correctamente.`
+      : 'El archivo no contiene ningún registro válido. No se ha cambiado nada.';
+}
+
+async function confirmRestore() {
+  const pending = pendingRestore.value;
+  if (!pending) return;
+  pendingRestore.value = null;
+  try {
+    await restoreBackup(pending.backup, pending.conflicts);
+  } catch {
+    backupMsg.value = 'No se pudo restaurar la copia. No se ha cambiado nada.';
+  }
+}
+
+function cancelRestore() {
+  pendingRestore.value = null;
+  backupMsg.value = 'Restauración cancelada. No se ha cambiado nada.';
+}
+
 async function handleJsonImport(event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
   backupIssues.value = [];
+  pendingRestore.value = null;
   try {
-    const { logs: validLogs, issues } = parseBackup(await file.text());
-    const count = await importLogs(validLogs);
-    backupIssues.value = issues;
-    backupMsg.value =
-      count > 0
-        ? `Restaurados ${count} registro(s) correctamente.`
-        : 'El archivo no contiene ningún registro válido. No se ha cambiado nada.';
+    await restoreBackup(parseBackup(await file.text()));
   } catch {
     backupMsg.value = 'No se pudo leer el archivo de copia de seguridad. No se ha cambiado nada.';
   } finally {
@@ -135,6 +170,8 @@ async function handleResetAllData() {
   await resetAllData();
   expandedErrorId.value = null;
   confirmResetAll.value = false;
+  pendingRestore.value = null;
+  backupIssues.value = [];
   backupMsg.value = 'Base de datos vaciada por completo. Todos los registros han sido eliminados.';
 }
 
@@ -294,6 +331,46 @@ async function handleClearErrorLogs() {
           <FileSpreadsheet class="w-3.5 h-3.5 text-emerald-success" />
           <span>Exportar Excel/CSV</span>
         </button>
+      </div>
+
+      <!-- Restore over newer data: ask first -->
+      <div
+        v-if="pendingRestore"
+        ref="restoreWarning"
+        class="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2.5 text-xs text-amber-900"
+        role="alert"
+      >
+        <p>
+          <strong>Esta copia cambiaría datos más recientes.</strong> Modificaste
+          {{ pendingRestore.conflicts.length }} día(s) después de guardarla. Todavía no se ha
+          cambiado nada.
+        </p>
+        <ul class="max-h-48 overflow-y-auto space-y-1.5">
+          <li v-for="conflict in pendingRestore.conflicts" :key="conflict.date">
+            <p class="font-bold">{{ formatDateHeading(conflict.date) }}</p>
+            <ul class="list-disc pl-4">
+              <li v-for="change in describeRestoreConflict(conflict)" :key="change">
+                {{ change }}
+              </li>
+            </ul>
+          </li>
+        </ul>
+        <div class="flex gap-2">
+          <button
+            type="button"
+            class="flex-1 rounded-xl border border-amber-200 bg-white px-3 py-2 font-semibold text-slate-ink hover:bg-amber-100/40 transition"
+            @click="cancelRestore"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="flex-1 rounded-xl bg-red-600 px-3 py-2 font-semibold text-white hover:bg-red-700 transition"
+            @click="confirmRestore"
+          >
+            Sí, restaurar
+          </button>
+        </div>
       </div>
 
       <!-- Full Database Wipe with confirmation -->

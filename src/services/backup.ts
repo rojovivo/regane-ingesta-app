@@ -1,5 +1,5 @@
 import type { BackupState, DailyLog, StampField, SyncStatus } from '@/types/regane';
-import { hasCoreMilestones } from '@/db';
+import { hasCoreMilestones, type RestoreConflict } from '@/db';
 import { isRealDate, minutesToHHmm, timeToMinutes } from '@/services/timeUtils';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -78,7 +78,8 @@ export function parseBackup(text: string): ParsedBackup {
       syncStatus: 'draft',
       sentAt: isoOrUndefined(raw.sentAt),
       createdAt: isoOrUndefined(raw.createdAt) ?? now,
-      updatedAt: isoOrUndefined(raw.updatedAt) ?? now,
+      // Vacía si no consta: no se puede dar por más reciente que lo que haya en la app
+      updatedAt: isoOrUndefined(raw.updatedAt) ?? '',
     };
     let lostSubmittedData = false;
 
@@ -120,4 +121,34 @@ export function parseBackup(text: string): ParsedBackup {
   });
 
   return { logs, issues };
+}
+
+/** Explica al usuario qué cambiaría en un día al restaurar la copia. */
+export function describeRestoreConflict({ changes }: RestoreConflict): string[] {
+  const changedFields = new Set(changes.map((change) => change.field));
+  const compare = (label: string, current: unknown, restored: unknown) =>
+    `${label}: ahora ${current ?? 'vacío'}, en la copia ${restored ?? 'vacío'}`;
+  const kg = (value?: string | number) =>
+    value === undefined ? undefined : `${value.toLocaleString('es-ES')} kg`;
+
+  return changes.flatMap(({ field, current, restored }) => {
+    switch (field) {
+      case 'notes':
+        return [
+          current
+            ? 'observaciones: se cambian por las de la copia'
+            : 'observaciones: ahora vacías, vuelven las de la copia',
+        ];
+      case 'weightKg':
+        return [compare('peso', kg(current), kg(restored))];
+      case 'weightTimestamp':
+        return changedFields.has('weightKg') ? [] : [compare('hora del peso', current, restored)];
+      case 'syncStatus':
+        return ['el día quedará pendiente de reenviar'];
+      case 'sentAt':
+        return changedFields.has('syncStatus') ? [] : ['fecha de envío: vuelve la de la copia'];
+      default:
+        return [compare(TIME_LABELS[field], current, restored)];
+    }
+  });
 }

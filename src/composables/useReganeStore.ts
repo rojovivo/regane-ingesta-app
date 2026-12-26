@@ -18,12 +18,13 @@ import {
   getAllErrorLogs,
   getBackupState,
   getGoogleFormConfig,
-  importDailyLogs,
   markDailyLogSent,
+  restoreDailyLogs,
   saveBackupState,
   saveDailyLog,
   saveGoogleFormConfig,
   stampDailyLog,
+  type RestoreConflict,
 } from '@/db';
 import {
   getCurrentTimeHHmm,
@@ -314,14 +315,18 @@ export function useReganeStore() {
     await refreshLogs();
   }
 
-  async function importLogs(newLogs: DailyLog[]): Promise<number> {
+  /** Si devuelve conflictos, no se ha restaurado nada: falta que el usuario los acepte. */
+  async function restoreLogs(
+    newLogs: DailyLog[],
+    accepted?: RestoreConflict[]
+  ): Promise<{ count: number; conflicts: RestoreConflict[] }> {
     const wasEmpty = (await getAllDailyLogs()).length === 0;
-    const count = await importDailyLogs(newLogs);
+    const { count, conflicts } = await restoreDailyLogs(newLogs, accepted);
     await refreshLogs();
     // En una app vacía, todo lo que hay ahora ya está en el archivo restaurado
     if (wasEmpty && count > 0) await updateBackupState({ lastBackupAt: new Date().toISOString() });
     if (count > 0) void requestPersistentStorage();
-    return count;
+    return { count, conflicts };
   }
 
   async function updateFormConfig(next: GoogleFormConfig): Promise<void> {
@@ -394,7 +399,7 @@ export function useReganeStore() {
     stampNow,
     selectDate,
     removeLog,
-    importLogs,
+    restoreLogs,
     updateFormConfig,
     openDateInToday,
     goToToday,

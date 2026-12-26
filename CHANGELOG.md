@@ -2,6 +2,10 @@
 
 La app muestra este archivo en Ajustes: escribe para los participantes, no para desarrolladores.
 
+## 1.7.0 (2026-12-26)
+
+- Si restauras una copia antigua que cambiaría datos más recientes, la app te enseña qué días son y te pregunta antes. Si cancelas, no cambia nada.
+
 ## 1.6.0 (2026-12-26)
 
 - Si tu última ingesta es de madrugada, la app se lo aclara al estudio en las observaciones. No tienes que escribir nada.
