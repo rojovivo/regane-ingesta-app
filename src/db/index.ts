@@ -345,6 +345,7 @@ export async function addErrorLog(entry: Omit<AppErrorLog, 'id'>): Promise<numbe
     message: String(entry.message),
     stack: entry.stack ? String(entry.stack) : undefined,
     context: entry.context ? String(entry.context) : undefined,
+    appVersion: entry.appVersion,
   };
 
   const id = await db.errorLogs.add(plain);

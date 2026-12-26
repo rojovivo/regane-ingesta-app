@@ -1,0 +1,31 @@
+# Novedades
+
+La app muestra este archivo en Ajustes: escribe para los participantes, no para desarrolladores.
+
+## 1.4.0 (2026-12-26)
+
+- En Ajustes puedes ver qué versión de la app tienes y qué ha cambiado en cada una.
+- El informe de errores incluye la versión, para poder ayudarte mejor si algo falla.
+
+## 1.3.0 (2026-12-26)
+
+- La app te recuerda guardar una copia si llevas 14 días sin hacerlo.
+- Pide al navegador que no borre tus registros si falta espacio en el móvil.
+- Al restaurar una copia, se descartan los datos imposibles y se te indica cuáles son.
+
+## 1.2.0 (2026-12-26)
+
+- Se ha quitado el importador de notas de Google Keep. Los días que ya importaste se conservan.
+
+## 1.1.0 (2026-12-26)
+
+- Si cambias un día que ya habías enviado, la app te avisa para que lo reenvíes.
+- Puedes enviar una última ingesta de madrugada o antes de las 12:00.
+- «Ahora» anota siempre en el día correcto, aunque la app lleve abierta desde ayer.
+- Importar datos ya no borra lo que tuvieras anotado ese día.
+- Las notas y el peso se guardan aunque salgas de la app a medio escribir.
+- Después de abrir el formulario puedes indicar que no lo has enviado.
+
+## 1.0.0 (2026-12-26)
+
+- Primera versión: registro diario, envío al formulario del estudio, historial, estadísticas y copias de seguridad.

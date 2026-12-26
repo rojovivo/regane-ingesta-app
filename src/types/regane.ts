@@ -72,4 +72,5 @@ export interface AppErrorLog {
   message: string;
   stack?: string;
   context?: string;             // ej. 'tab=today'
+  appVersion?: string;          // ausente en errores anteriores a la 1.4.0
 }
