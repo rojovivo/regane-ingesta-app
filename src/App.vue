@@ -54,7 +54,7 @@ const headerSubtitle = computed(() => {
     case 'stats':
       return 'Indicadores y evolución de peso';
     case 'settings':
-      return 'Google Forms, Keep y copias locales';
+      return 'Google Forms y copias locales';
   }
 });
 </script>

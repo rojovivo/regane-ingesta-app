@@ -15,7 +15,7 @@ export interface DailyLog {
   weightKg?: number;            // ej. 100.00
   weightTimestamp?: string;     // ej. '07:38:55'
   notes?: string;               // ej. 'día de revisión 2'
-  syncStatus: SyncStatus;       // Reemplaza el ✔️ manual de Keep
+  syncStatus: SyncStatus;
   sentAt?: string;              // ISO timestamp de confirmación de subida
   createdAt: string;
   updatedAt: string;

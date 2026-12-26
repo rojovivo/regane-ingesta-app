@@ -7,7 +7,6 @@ import {
   markDailyLogSent,
   saveDailyLog,
 } from '@/db';
-import { parseKeepNotes } from '@/services/keepParser';
 import type { DailyLog } from '@/types/regane';
 
 const DATE = '2026-12-01';
@@ -87,9 +86,17 @@ describe('editar un día ya enviado', () => {
 });
 
 describe('importar', () => {
-  it('una nota parcial de Keep completa el día sin borrar nada', async () => {
+  const partialLog: DailyLog = {
+    date: DATE,
+    wakeUpTime: '08:00',
+    syncStatus: 'draft',
+    createdAt: 'x',
+    updatedAt: 'x',
+  };
+
+  it('un registro parcial completa el día sin borrar nada', async () => {
     await saveDailyLog({ ...FULL_DAY, weightKg: 90, notes: 'nota real' });
-    await importDailyLogs(parseKeepNotes('01/12/2026 despertar 08:00', 2026));
+    await importDailyLogs([partialLog]);
     expect(await getDailyLog(DATE)).toMatchObject({
       ...FULL_DAY,
       wakeUpTime: '08:00',
@@ -101,7 +108,7 @@ describe('importar', () => {
 
   it('cambiar por importación un día enviado lo deja pendiente de reenviar', async () => {
     await saveSentDay();
-    await importDailyLogs(parseKeepNotes('01/12/2026 despertar 08:00', 2026));
+    await importDailyLogs([partialLog]);
     expect(await getDailyLog(DATE)).toMatchObject({ wakeUpTime: '08:00', syncStatus: 'modified' });
   });
 
@@ -111,7 +118,7 @@ describe('importar', () => {
     expect(await getDailyLog(DATE)).toMatchObject({ syncStatus: 'sent', sentAt: sent.sentAt });
   });
 
-  it('una nota marcada como enviada no da por enviados datos locales que no contenía', async () => {
+  it('un registro marcado como enviado no da por enviados datos locales que no contenía', async () => {
     await saveDailyLog({ date: DATE, notes: 'solo en la app' });
     await importDailyLogs([{ ...(FULL_DAY as DailyLog), syncStatus: 'sent' }]);
     expect((await getDailyLog(DATE))?.syncStatus).toBe('modified');
