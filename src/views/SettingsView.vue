@@ -32,6 +32,7 @@ const {
   formConfig,
   updateFormConfig,
   importLogs,
+  loadDemoLogs,
   wipeErrorLogs,
   resetAllData,
 } = useReganeStore();
@@ -211,8 +212,11 @@ async function loadDemoData() {
     });
   }
 
-  await importLogs(sample);
-  backupMsg.value = 'Cargados 13 días de ejemplo para explorar Historial y Estadísticas.';
+  const count = await loadDemoLogs(sample);
+  backupMsg.value =
+    count > 0
+      ? `Cargados ${count} días de ejemplo para explorar Historial y Estadísticas.`
+      : 'Ya tienes registros guardados: no se han añadido datos de prueba para no mezclarlos.';
 }
 
 async function handleResetAllData() {
@@ -442,7 +446,13 @@ async function handleClearErrorLogs() {
           <input type="file" accept="application/json" class="hidden" @change="handleJsonImport" />
         </label>
 
-        <button type="button" class="btn-secondary py-2.5 text-xs" @click="loadDemoData">
+        <!-- Solo con la app vacía: nunca se mezclan con registros reales -->
+        <button
+          v-if="logs.length === 0"
+          type="button"
+          class="btn-secondary py-2.5 text-xs"
+          @click="loadDemoData"
+        >
           <Sparkles class="w-3.5 h-3.5 text-amber-500" />
           <span>Datos de prueba</span>
         </button>

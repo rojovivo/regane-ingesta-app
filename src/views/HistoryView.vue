@@ -14,7 +14,7 @@ import {
 } from 'lucide-vue-next';
 import SyncBadge from '@/components/SyncBadge.vue';
 import MonthCalendar from '@/components/MonthCalendar.vue';
-import { useReganeStore } from '@/composables/useReganeStore';
+import { needsSending, useReganeStore } from '@/composables/useReganeStore';
 import {
   calculateEatingWindow,
   calculateMonthlySummaries,
@@ -46,7 +46,7 @@ const monthSummary = computed(() => {
 });
 
 const pendingLogsInView = computed(() =>
-  filteredLogs.value.filter((l) => l.syncStatus === 'ready' || l.syncStatus === 'error')
+  filteredLogs.value.filter((l) => needsSending(l.syncStatus))
 );
 
 function prevMonth() {

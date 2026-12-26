@@ -48,12 +48,26 @@ export function hasCoreMilestones(log: Partial<DailyLog>): boolean {
   return Boolean(log.wakeUpTime && log.firstMealTime && log.lastMealTime && log.sleepTime);
 }
 
+/** Campos que recibe el estudio. El peso queda fuera: es de seguimiento personal. */
+const SUBMITTED_FIELDS = [
+  'wakeUpTime',
+  'firstMealTime',
+  'lastMealTime',
+  'sleepTime',
+  'notes',
+] as const satisfies ReadonlyArray<keyof DailyLog>;
+
+export function hasSameSubmittedData(a: Partial<DailyLog>, b: Partial<DailyLog>): boolean {
+  return SUBMITTED_FIELDS.every((field) => (a[field] || '') === (b[field] || ''));
+}
+
+function wasSubmitted(status?: SyncStatus): boolean {
+  return status === 'sent' || status === 'modified';
+}
+
 export function resolveSyncStatus(log: Partial<DailyLog>, currentStatus?: SyncStatus): SyncStatus {
-  if (currentStatus === 'sent') {
-    return 'sent';
-  }
-  if (currentStatus === 'error') {
-    return 'error';
+  if (currentStatus === 'sent' || currentStatus === 'modified' || currentStatus === 'error') {
+    return currentStatus;
   }
   return hasCoreMilestones(log) ? 'ready' : 'draft';
 }
@@ -72,73 +86,60 @@ export async function getDailyLog(date: string): Promise<DailyLog | undefined> {
   return db.dailyLogs.get(date);
 }
 
+/**
+ * Guarda los campos presentes en `input` (un `undefined` explícito borra el campo) y conserva el resto.
+ * Lectura y escritura van en una transacción para que dos guardados simultáneos no se pisen.
+ */
 export async function saveDailyLog(
   input: Partial<DailyLog> & { date: string },
   explicitStatus?: SyncStatus
 ): Promise<DailyLog> {
-  const existing = await db.dailyLogs.get(input.date);
-  const now = new Date().toISOString();
+  return db.transaction('rw', db.dailyLogs, async () => {
+    const existing = await db.dailyLogs.get(input.date);
+    const now = new Date().toISOString();
 
-  const merged: DailyLog = {
-    date: input.date,
-    wakeUpTime: input.wakeUpTime ?? existing?.wakeUpTime,
-    firstMealTime: input.firstMealTime ?? existing?.firstMealTime,
-    lastMealTime: input.lastMealTime ?? existing?.lastMealTime,
-    sleepTime: input.sleepTime ?? existing?.sleepTime,
-    weightKg: input.weightKg !== undefined ? input.weightKg : existing?.weightKg,
-    weightTimestamp:
-      input.weightTimestamp !== undefined ? input.weightTimestamp : existing?.weightTimestamp,
-    notes: input.notes !== undefined ? input.notes : existing?.notes,
-    syncStatus:
+    const merged: DailyLog = {
+      ...(existing ?? createEmptyDailyLog(input.date)),
+      ...input,
+      createdAt: existing?.createdAt ?? input.createdAt ?? now,
+      updatedAt: now,
+    };
+
+    const editedAfterSending =
+      existing?.syncStatus === 'sent' && !hasSameSubmittedData(existing, merged);
+    merged.syncStatus =
       explicitStatus ??
-      resolveSyncStatus(
-        {
-          wakeUpTime: input.wakeUpTime ?? existing?.wakeUpTime,
-          firstMealTime: input.firstMealTime ?? existing?.firstMealTime,
-          lastMealTime: input.lastMealTime ?? existing?.lastMealTime,
-          sleepTime: input.sleepTime ?? existing?.sleepTime,
-        },
-        input.syncStatus ?? existing?.syncStatus
-      ),
-    sentAt: input.sentAt !== undefined ? input.sentAt : existing?.sentAt,
-    createdAt: existing?.createdAt ?? input.createdAt ?? now,
-    updatedAt: now,
-  };
+      (editedAfterSending
+        ? 'modified'
+        : resolveSyncStatus(merged, input.syncStatus ?? existing?.syncStatus));
 
-  // Preserve explicit undefined clears passed by caller
-  if ('wakeUpTime' in input && input.wakeUpTime === undefined) merged.wakeUpTime = undefined;
-  if ('firstMealTime' in input && input.firstMealTime === undefined) merged.firstMealTime = undefined;
-  if ('lastMealTime' in input && input.lastMealTime === undefined) merged.lastMealTime = undefined;
-  if ('sleepTime' in input && input.sleepTime === undefined) merged.sleepTime = undefined;
-  if ('weightKg' in input && input.weightKg === undefined) merged.weightKg = undefined;
-  if ('weightTimestamp' in input && input.weightTimestamp === undefined) merged.weightTimestamp = undefined;
-  if ('notes' in input && input.notes === undefined) merged.notes = undefined;
-
-  if (!explicitStatus && merged.syncStatus !== 'sent' && merged.syncStatus !== 'error') {
-    merged.syncStatus = hasCoreMilestones(merged) ? 'ready' : 'draft';
-  }
-
-  await db.dailyLogs.put(toPlainDailyLog(merged));
-  return merged;
+    const plain = toPlainDailyLog(merged);
+    await db.dailyLogs.put(plain);
+    return plain;
+  });
 }
 
-export async function updateDailyLogStatus(
-  date: string,
-  syncStatus: SyncStatus,
-  sentAt?: string
+/**
+ * Marca un día como enviado. `submitted` es lo que se abrió en el formulario: si el registro
+ * cambió desde entonces, el estudio no tiene la última versión y el día queda como 'modified'.
+ */
+export async function markDailyLogSent(
+  submitted: DailyLog,
+  sentAt = new Date().toISOString()
 ): Promise<DailyLog | undefined> {
-  const existing = await db.dailyLogs.get(date);
-  if (!existing) return undefined;
+  return db.transaction('rw', db.dailyLogs, async () => {
+    const existing = await db.dailyLogs.get(submitted.date);
+    if (!existing) return undefined;
 
-  const updated: DailyLog = toPlainDailyLog({
-    ...existing,
-    syncStatus,
-    sentAt: syncStatus === 'sent' ? sentAt ?? new Date().toISOString() : existing.sentAt,
-    updatedAt: new Date().toISOString(),
+    const updated = toPlainDailyLog({
+      ...existing,
+      syncStatus: hasSameSubmittedData(existing, submitted) ? 'sent' : 'modified',
+      sentAt,
+      updatedAt: new Date().toISOString(),
+    });
+    await db.dailyLogs.put(updated);
+    return updated;
   });
-
-  await db.dailyLogs.put(updated);
-  return updated;
 }
 
 export async function deleteDailyLog(date: string): Promise<void> {
@@ -185,11 +186,56 @@ function toPlainDailyLog(log: DailyLog): DailyLog {
   };
 }
 
-export async function bulkUpsertDailyLogs(logs: DailyLog[]): Promise<number> {
+/**
+ * Combina un registro importado con el que ya hubiera ese día: lo importado solo aporta los campos
+ * que trae, nunca borra. Si el resultado difiere de lo que ya se envió, queda como 'modified'.
+ */
+export function mergeImportedLog(existing: DailyLog | undefined, imported: DailyLog): DailyLog {
+  const incoming = toPlainDailyLog(imported);
+  if (!existing) {
+    return { ...incoming, syncStatus: resolveSyncStatus(incoming, incoming.syncStatus) };
+  }
+
+  const definedFields = Object.fromEntries(
+    Object.entries(incoming).filter(([, value]) => value !== undefined)
+  ) as Partial<DailyLog>;
+  const merged: DailyLog = {
+    ...existing,
+    ...definedFields,
+    createdAt: existing.createdAt,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const submittedVersions = [existing, incoming].filter((l) => wasSubmitted(l.syncStatus));
+  if (submittedVersions.length === 0) {
+    merged.syncStatus = resolveSyncStatus(merged);
+  } else {
+    const matchesSubmitted = submittedVersions.every(
+      (l) => l.syncStatus === 'sent' && hasSameSubmittedData(l, merged)
+    );
+    merged.syncStatus = matchesSubmitted ? 'sent' : 'modified';
+  }
+  return merged;
+}
+
+export async function importDailyLogs(logs: DailyLog[]): Promise<number> {
   if (logs.length === 0) return 0;
-  const plainLogs = logs.map(toPlainDailyLog);
-  await db.dailyLogs.bulkPut(plainLogs);
-  return plainLogs.length;
+  return db.transaction('rw', db.dailyLogs, async () => {
+    for (const log of logs) {
+      const existing = await db.dailyLogs.get(log.date);
+      await db.dailyLogs.put(toPlainDailyLog(mergeImportedLog(existing, log)));
+    }
+    return logs.length;
+  });
+}
+
+/** Inserta datos de ejemplo solo si no hay ningún registro, para no mezclarlos con datos reales. */
+export async function insertDemoLogs(logs: DailyLog[]): Promise<number> {
+  return db.transaction('rw', db.dailyLogs, async () => {
+    if ((await db.dailyLogs.count()) > 0) return 0;
+    await db.dailyLogs.bulkAdd(logs.map(toPlainDailyLog));
+    return logs.length;
+  });
 }
 
 export async function getGoogleFormConfig(): Promise<GoogleFormConfig> {

@@ -1,4 +1,5 @@
-export type SyncStatus = 'draft' | 'ready' | 'sent' | 'error';
+// 'modified': el día se envió, pero después cambió algún dato que recibe el estudio.
+export type SyncStatus = 'draft' | 'ready' | 'sent' | 'modified' | 'error';
 
 export type TabId = 'today' | 'history' | 'stats' | 'settings';
 
@@ -38,6 +39,7 @@ export interface EatingWindowResult {
   hoursDecimal: number;
   formatted: string;
   isInvalid: boolean;
+  crossesMidnight: boolean;     // la última ingesta fue ya en la madrugada siguiente
 }
 
 export interface MonthlySummary {

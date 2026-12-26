@@ -54,7 +54,10 @@ const calendarData = computed(() => {
       sentCount++;
     } else if (log) {
       status = 'pending';
-      statusText = 'Pendiente de enviar';
+      statusText =
+        log.syncStatus === 'modified'
+          ? 'Modificado después del envío, pendiente de reenviar'
+          : 'Pendiente de enviar';
       pendingCount++;
     } else {
       status = 'missing';

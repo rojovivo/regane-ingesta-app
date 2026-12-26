@@ -38,10 +38,14 @@ const {
   logsByDate,
   formConfig,
   selectedDate,
+  todayDate,
+  pendingConfirmation,
   activeTab,
   isOnline,
   upsertLog,
-  setLogStatus,
+  markSent,
+  selectDate,
+  stampNow: stampFieldNow,
 } = useReganeStore();
 
 const weightInput = ref<string | number>('');
@@ -50,7 +54,6 @@ const notesInput = ref<string>('');
 const datePickerRef = ref<HTMLInputElement | null>(null);
 
 const showDuplicateConfirm = ref(false);
-const awaitingUserConfirmation = ref(false);
 const feedbackBanner = ref<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
 const lastSavedLabel = ref<string>('');
 
@@ -58,7 +61,10 @@ const currentLog = computed<DailyLog>(() => {
   return logsByDate.value.get(selectedDate.value) ?? createEmptyDailyLog(selectedDate.value);
 });
 
-const isToday = computed(() => selectedDate.value === getTodayDateString());
+const isToday = computed(() => selectedDate.value === todayDate.value);
+const awaitingUserConfirmation = computed(
+  () => pendingConfirmation.value?.date === selectedDate.value
+);
 const dateHeading = computed(() => formatDateHeading(selectedDate.value));
 
 const eatingWindow = computed(() =>
@@ -70,7 +76,9 @@ const awakeDuration = computed(() => {
   return mins !== null ? minutesToDurationLabel(mins) : null;
 });
 
-const lastMealTypo = computed(() => detectLastMealTypo(currentLog.value.lastMealTime));
+const lastMealTypo = computed(() =>
+  detectLastMealTypo(currentLog.value.lastMealTime, currentLog.value.firstMealTime)
+);
 const sleepIsMidnight = computed(() => isMidnightCrossingSleep(currentLog.value.sleepTime));
 const hasValidFormUrl = computed(() => isValidGoogleFormUrl(formConfig.value.viewFormUrl));
 const prefilledUrl = computed(() =>
@@ -121,12 +129,6 @@ const sendBlockReason = computed<{
       message: `Falta completar: ${formatSpanishList(missingRequiredFields.value)}.`,
     };
   }
-  if (lastMealTypo.value) {
-    return {
-      type: 'warning',
-      message: `Revisa la última ingesta (${currentLog.value.lastMealTime}). ${lastMealTypo.value.message}`,
-    };
-  }
   if (eatingWindow.value?.isInvalid) {
     return {
       type: 'warning',
@@ -142,30 +144,45 @@ const quickNoteChips = ['Día de revisión', 'Viaje', 'Cena familiar', 'Ejercici
 
 watch(
   () => [selectedDate.value, currentLog.value.weightKg, currentLog.value.notes] as const,
-  ([, weight, notes]) => {
+  ([date, weight, notes], previous) => {
+    const previousDate = previous?.[0];
+    const dateChanged = date !== previousDate;
+
+    if (previousDate && dateChanged) {
+      // El día puede cambiar solo (medianoche, volver a la app) con texto a medio escribir:
+      // se guarda en el día en que se escribió, no en el nuevo.
+      void saveDrafts(previousDate, String(weightInput.value ?? ''), notesInput.value);
+      showDuplicateConfirm.value = false;
+      feedbackBanner.value = null;
+      lastSavedLabel.value = '';
+      weightError.value = '';
+    }
+
     const formattedWeight =
       typeof weight === 'number' && !Number.isNaN(weight) ? String(weight) : '';
     if (
-      String(weightInput.value ?? '') !== formattedWeight &&
-      document.activeElement?.id !== 'weight-kg-input'
+      dateChanged ||
+      (String(weightInput.value ?? '') !== formattedWeight &&
+        document.activeElement?.id !== 'weight-kg-input')
     ) {
       weightInput.value = formattedWeight;
       weightError.value = '';
     }
-    if (notesInput.value !== (notes ?? '') && document.activeElement?.id !== 'daily-notes-input') {
+    if (dateChanged || document.activeElement?.id !== 'daily-notes-input') {
       notesInput.value = notes ?? '';
     }
   },
   { immediate: true }
 );
 
-watch(selectedDate, () => {
-  showDuplicateConfirm.value = false;
-  awaitingUserConfirmation.value = false;
-  feedbackBanner.value = null;
-  lastSavedLabel.value = '';
-  weightError.value = '';
-});
+watch(
+  () => currentLog.value.syncStatus,
+  (status) => {
+    if (status === 'modified' && feedbackBanner.value?.type === 'success') {
+      feedbackBanner.value = null;
+    }
+  }
+);
 
 function showSavedStamp() {
   lastSavedLabel.value = `Guardado ${getCurrentTimeHHmm()}`;
@@ -183,7 +200,26 @@ async function updateTimeField(
 }
 
 async function stampNow(field: 'wakeUpTime' | 'firstMealTime' | 'lastMealTime' | 'sleepTime') {
-  await updateTimeField(field, getCurrentTimeHHmm());
+  const { saved } = await stampFieldNow(field);
+  if (saved) showSavedStamp();
+}
+
+function parseWeight(raw: string): number | null {
+  const parsed = Number(raw.replace(',', '.').trim());
+  return Number.isNaN(parsed) || parsed < 20 || parsed > 350 ? null : Number(parsed.toFixed(2));
+}
+
+async function saveDrafts(date: string, weightDraft: string, notesDraft: string) {
+  const stored = logsByDate.value.get(date);
+  const changes: Partial<DailyLog> = {};
+  const weight = weightDraft.trim() ? parseWeight(weightDraft) : null;
+  if (weight !== null && weight !== stored?.weightKg) {
+    changes.weightKg = weight;
+    changes.weightTimestamp = getCurrentTimeHHmmss();
+  }
+  const notes = notesDraft.trim();
+  if (notes !== (stored?.notes ?? '')) changes.notes = notes || undefined;
+  if (Object.keys(changes).length > 0) await upsertLog({ date, ...changes });
 }
 
 async function applyLastMealTypoFix() {
@@ -193,8 +229,8 @@ async function applyLastMealTypoFix() {
 
 async function commitWeight() {
   weightError.value = '';
-  const normalized = String(weightInput.value ?? '').replace(',', '.').trim();
-  if (!normalized) {
+  const draft = String(weightInput.value ?? '').trim();
+  if (!draft) {
     if (currentLog.value.weightKg !== undefined) {
       await upsertLog({
         date: selectedDate.value,
@@ -206,13 +242,12 @@ async function commitWeight() {
     return;
   }
 
-  const parsed = Number(normalized);
-  if (Number.isNaN(parsed) || parsed < 20 || parsed > 350) {
+  const rounded = parseWeight(draft);
+  if (rounded === null) {
     weightError.value = 'Introduce un peso válido en kg (ej. 98.4 o 98,4).';
     return;
   }
 
-  const rounded = Number(parsed.toFixed(2));
   const changed = rounded !== currentLog.value.weightKg;
   weightInput.value = String(rounded);
   if (!changed) return;
@@ -254,15 +289,15 @@ async function appendQuickNote(chip: string) {
 }
 
 function goPrevDay() {
-  selectedDate.value = shiftDateString(selectedDate.value, -1);
+  selectDate(shiftDateString(selectedDate.value, -1));
 }
 
 function goNextDay() {
-  selectedDate.value = shiftDateString(selectedDate.value, 1);
+  selectDate(shiftDateString(selectedDate.value, 1));
 }
 
 function goToday() {
-  selectedDate.value = getTodayDateString();
+  selectDate(getTodayDateString());
 }
 
 function openDatePicker() {
@@ -283,7 +318,7 @@ function openDatePicker() {
 function onDatePickerChange(event: Event) {
   const val = (event.target as HTMLInputElement).value;
   if (val) {
-    selectedDate.value = val;
+    selectDate(val);
   }
 }
 
@@ -293,7 +328,7 @@ async function handleOpenFormClick() {
   await commitWeight();
   await commitNotes();
 
-  if (currentLog.value.syncStatus === 'sent') {
+  if (['sent', 'modified'].includes(currentLog.value.syncStatus)) {
     showDuplicateConfirm.value = true;
     return;
   }
@@ -317,17 +352,22 @@ async function openPrefilledForm() {
   }
 
   window.open(url, '_blank', 'noopener,noreferrer');
-  awaitingUserConfirmation.value = true;
+  pendingConfirmation.value = saved;
 }
 
 async function confirmManualSent() {
-  await upsertLog({ date: selectedDate.value });
-  await setLogStatus(selectedDate.value, 'sent', new Date().toISOString());
-  awaitingUserConfirmation.value = false;
-  feedbackBanner.value = {
-    type: 'success',
-    message: '¡Genial! Día marcado como enviado.',
-  };
+  const submitted = pendingConfirmation.value;
+  if (!submitted) return;
+  const updated = await markSent(submitted);
+  pendingConfirmation.value = null;
+  feedbackBanner.value =
+    updated?.syncStatus === 'modified'
+      ? {
+          type: 'info',
+          message:
+            'Has cambiado datos después de abrir el formulario. Vuelve a enviarlo para que el estudio tenga la última versión.',
+        }
+      : { type: 'success', message: '¡Genial! Día marcado como enviado.' };
 }
 </script>
 
@@ -493,6 +533,7 @@ async function confirmManualSent() {
           icon="last-meal"
           :model-value="currentLog.lastMealTime"
           :has-warning="Boolean(lastMealTypo || eatingWindow?.isInvalid)"
+          :is-midnight="eatingWindow?.crossesMidnight"
           @update:model-value="updateTimeField('lastMealTime', $event)"
           @stamp-now="stampNow('lastMealTime')"
         />
@@ -606,6 +647,10 @@ async function confirmManualSent() {
           <template v-if="currentLog.syncStatus === 'sent' && currentLog.sentAt">
             Enviado el {{ formatSentAt(currentLog.sentAt) }}.
           </template>
+          <template v-else-if="currentLog.syncStatus === 'modified'">
+            <strong>Has cambiado este día después de enviarlo.</strong> El estudio todavía tiene los
+            datos anteriores: vuelve a enviarlo.
+          </template>
           <template v-else-if="!isOnline">
             Sin conexión ahora mismo · tus datos están guardados en el dispositivo.
           </template>
@@ -648,6 +693,16 @@ async function confirmManualSent() {
         </button>
       </div>
 
+      <!-- Aviso no bloqueante: la hora puede ser correcta -->
+      <p
+        v-else-if="lastMealTypo"
+        class="rounded-xl px-3 py-2.5 text-xs bg-amber-50 border border-amber-200 text-amber-900"
+        role="status"
+      >
+        Última ingesta anotada a las {{ currentLog.lastMealTime }}. Si es correcta, puedes enviarlo
+        igualmente.
+      </p>
+
       <!-- Duplicate-send Confirmation Alert -->
       <div
         v-if="showDuplicateConfirm"
@@ -664,7 +719,8 @@ async function confirmManualSent() {
                 Este día ya está marcado como enviado.
               </template>
             </strong>
-            ¿Quieres abrir el formulario de nuevo igualmente?
+            El estudio puede recibir una segunda respuesta para este día. ¿Quieres abrir el
+            formulario de nuevo?
           </p>
         </div>
         <div class="flex items-center gap-2">
@@ -731,7 +787,9 @@ async function confirmManualSent() {
           {{
             currentLog.syncStatus === 'sent'
               ? 'Enviado · Abrir formulario de nuevo'
-              : 'Enviar a Google Forms (pre-rellenado)'
+              : currentLog.syncStatus === 'modified'
+                ? 'Reenviar cambios a Google Forms'
+                : 'Enviar a Google Forms (pre-rellenado)'
           }}
         </span>
       </button>
