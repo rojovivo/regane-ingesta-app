@@ -1,5 +1,6 @@
 import type { DailyLog, GoogleFormConfig } from '@/types/regane';
 import { DEFAULT_GOOGLE_FORM_CONFIG } from '@/db';
+import { calculateEatingWindow } from '@/services/timeUtils';
 
 export interface GoogleFormSubmitResult {
   ok: boolean;
@@ -71,6 +72,23 @@ export function hasConfiguredEntryIds(config: GoogleFormConfig): boolean {
   return ids.some((v) => Boolean(v && v.trim()));
 }
 
+/**
+ * El estudio solo da por hecho que pasa al día siguiente la hora de dormir.
+ * Una última ingesta de madrugada hay que aclararla en las observaciones (acordado con REGANE).
+ */
+export function getNextDayMealNote(log: DailyLog): string | null {
+  return calculateEatingWindow(log.firstMealTime, log.lastMealTime)?.crossesMidnight
+    ? `Última ingesta a las ${log.lastMealTime} del día siguiente`
+    : null;
+}
+
+function buildSubmittedNotes(log: DailyLog): string | undefined {
+  const notes = log.notes?.trim();
+  const mealNote = getNextDayMealNote(log);
+  if (!mealNote || notes?.toLowerCase().includes(mealNote.toLowerCase())) return notes;
+  return notes ? `${mealNote}. ${notes}` : mealNote;
+}
+
 export function buildFormParams(log: DailyLog, config: GoogleFormConfig): URLSearchParams {
   const params = new URLSearchParams();
   const entryIds = getEffectiveEntryIds(config);
@@ -93,7 +111,7 @@ export function buildFormParams(log: DailyLog, config: GoogleFormConfig): URLSea
       ? log.weightKg.toFixed(2)
       : undefined
   );
-  appendIfMapped(entryIds.notes, log.notes?.trim());
+  appendIfMapped(entryIds.notes, buildSubmittedNotes(log));
 
   return params;
 }

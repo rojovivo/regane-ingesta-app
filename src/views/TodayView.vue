@@ -33,7 +33,7 @@ import {
   shiftDateString,
 } from '@/services/timeUtils';
 import { isValidWeight } from '@/services/backup';
-import { buildPrefilledUrl, isValidGoogleFormUrl } from '@/services/googleForms';
+import { buildPrefilledUrl, getNextDayMealNote, isValidGoogleFormUrl } from '@/services/googleForms';
 
 const {
   logsByDate,
@@ -85,6 +85,7 @@ const awakeDuration = computed(() => {
 const lastMealTypo = computed(() =>
   detectLastMealTypo(currentLog.value.lastMealTime, currentLog.value.firstMealTime)
 );
+const nextDayMealNote = computed(() => getNextDayMealNote(currentLog.value));
 const sleepIsMidnight = computed(() => isMidnightCrossingSleep(currentLog.value.sleepTime));
 const hasValidFormUrl = computed(() => isValidGoogleFormUrl(formConfig.value.viewFormUrl));
 const prefilledUrl = computed(() =>
@@ -614,6 +615,9 @@ function discardPendingConfirmation() {
         @input="notesDirty = true"
         @blur="commitDrafts"
       />
+      <p v-if="nextDayMealNote" class="mt-1.5 text-xs text-slate-muted">
+        Al enviar, el estudio recibirá también esta aclaración: «{{ nextDayMealNote }}».
+      </p>
 
       <div class="flex flex-wrap gap-1.5 mt-2.5">
         <button
