@@ -32,6 +32,7 @@ import {
   minutesToDurationLabel,
   shiftDateString,
 } from '@/services/timeUtils';
+import { isValidWeight } from '@/services/backup';
 import { buildPrefilledUrl, isValidGoogleFormUrl } from '@/services/googleForms';
 
 const {
@@ -214,7 +215,7 @@ async function stampNow(field: StampField) {
 
 function parseWeight(raw: string): number | null {
   const parsed = Number(raw.replace(',', '.').trim());
-  return Number.isNaN(parsed) || parsed < 20 || parsed > 350 ? null : Number(parsed.toFixed(2));
+  return isValidWeight(parsed) ? Number(parsed.toFixed(2)) : null;
 }
 
 /** Guarda lo escrito y pendiente. Un peso no válido se deja en el campo sin guardar. */

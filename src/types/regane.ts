@@ -37,6 +37,11 @@ export interface GoogleFormConfig {
   entryIds: GoogleFormEntryIds;
 }
 
+export interface BackupState {
+  lastBackupAt?: string;        // ISO timestamp de la última copia descargada
+  snoozedUntil?: string;        // ISO timestamp hasta el que no se vuelve a recordar
+}
+
 export interface EatingWindowResult {
   minutes: number;
   hoursDecimal: number;
