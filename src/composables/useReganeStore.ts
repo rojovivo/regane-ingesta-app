@@ -19,7 +19,6 @@ import {
   getBackupState,
   getGoogleFormConfig,
   importDailyLogs,
-  insertDemoLogs,
   markDailyLogSent,
   saveBackupState,
   saveDailyLog,
@@ -325,12 +324,6 @@ export function useReganeStore() {
     return count;
   }
 
-  async function loadDemoLogs(demoLogs: DailyLog[]): Promise<number> {
-    const count = await insertDemoLogs(demoLogs);
-    await refreshLogs();
-    return count;
-  }
-
   async function updateFormConfig(next: GoogleFormConfig): Promise<void> {
     await saveGoogleFormConfig(next);
     formConfig.value = await getGoogleFormConfig();
@@ -400,7 +393,6 @@ export function useReganeStore() {
     markSent,
     stampNow,
     selectDate,
-    loadDemoLogs,
     removeLog,
     importLogs,
     updateFormConfig,

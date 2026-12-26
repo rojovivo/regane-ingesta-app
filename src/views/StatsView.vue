@@ -243,7 +243,7 @@ const weightChartOptions: ChartOptions<'line'> = {
           Ir a Hoy
         </button>
         <button type="button" class="btn-secondary py-2 text-xs" @click="activeTab = 'settings'">
-          Restaurar / Demo
+          Restaurar copia
         </button>
       </div>
     </section>
