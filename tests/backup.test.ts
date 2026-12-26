@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import BackupReminder from '@/components/BackupReminder.vue';
 import { useReganeStore } from '@/composables/useReganeStore';
 import { getAllDailyLogs, getBackupState, getDailyLog, saveDailyLog } from '@/db';
-import { getBackupReminder, parseBackup } from '@/services/backup';
+import { describeRestoreConflict, getBackupReminder, parseBackup } from '@/services/backup';
 import { downloadFile } from '@/services/downloadFile';
 import type { DailyLog } from '@/types/regane';
 import SettingsView from '@/views/SettingsView.vue';
@@ -59,12 +59,35 @@ describe('leer una copia', () => {
     const { logs, issues } = parse({ date: DATE, wakeUpTime: '7:05', syncStatus: 'otro' }, null);
     expect(logs[0]).toMatchObject({ wakeUpTime: '07:05', syncStatus: 'draft' });
     expect(Date.parse(logs[0].createdAt)).not.toBeNaN();
+    // Sin inventar una fecha: pasaría por más reciente que los datos de la app
+    expect(logs[0].updatedAt).toBe('');
     expect(issues).toHaveLength(1);
   });
 
   it('rechaza un archivo que no es una copia', () => {
     expect(() => parseBackup('{"a":1}')).toThrow();
     expect(() => parseBackup('no es json')).toThrow();
+  });
+});
+
+describe('explicar qué cambiaría', () => {
+  it('compara horas y peso, y resume el resto', () => {
+    const changes = [
+      { field: 'lastMealTime', current: '21:30', restored: '20:00' },
+      { field: 'sleepTime', restored: '23:30' },
+      { field: 'notes', current: 'a', restored: 'b' },
+      { field: 'weightKg', current: 82, restored: 80.5 },
+      { field: 'weightTimestamp', current: '07:00:00', restored: '08:00:00' },
+      { field: 'syncStatus', current: 'sent', restored: 'modified' },
+      { field: 'sentAt', current: 'x', restored: 'y' },
+    ] as const;
+    expect(describeRestoreConflict({ date: DATE, changes: [...changes] })).toEqual([
+      'última ingesta: ahora 21:30, en la copia 20:00',
+      'dormir: ahora vacío, en la copia 23:30',
+      'observaciones: se cambian por las de la copia',
+      'peso: ahora 82 kg, en la copia 80,5 kg',
+      'el día quedará pendiente de reenviar',
+    ]);
   });
 });
 
@@ -110,13 +133,18 @@ describe('en la app', () => {
     }
   }
 
-  async function restore(content: string) {
+  async function chooseFile(content: string) {
     const wrapper = mount(SettingsView);
     const input = wrapper.find<HTMLInputElement>('input[type=file]');
     const file = { text: async () => content } as File;
     Object.defineProperty(input.element, 'files', { value: [file] });
     await input.trigger('change');
     await settle();
+    return wrapper;
+  }
+
+  async function restore(content: string) {
+    const wrapper = await chooseFile(content);
     const text = wrapper.text();
     wrapper.unmount();
     return text;
@@ -183,6 +211,51 @@ describe('en la app', () => {
     await store.upsertLog({ date: '2026-11-30', notes: 'solo aquí' });
     await restore(JSON.stringify([FULL_DAY]));
     expect((await getBackupState()).lastBackupAt).toBeUndefined();
+  });
+
+  describe('con una copia antigua', () => {
+    const content = JSON.stringify([
+      { ...FULL_DAY, wakeUpTime: '29:99' },
+      { ...FULL_DAY, date: '2026-12-02' },
+    ]);
+
+    async function chooseOldBackup() {
+      setClock('2026-12-10T12:00:00Z');
+      await store.upsertLog({ date: DATE, lastMealTime: '21:30' });
+      const before = await getAllDailyLogs();
+      const wrapper = await chooseFile(content);
+      const click = async (label: string) => {
+        await wrapper.findAll('button').find((b) => b.text() === label)!.trigger('click');
+        await settle();
+      };
+      return { wrapper, before, click };
+    }
+
+    it('enseña los días y cancelar no cambia nada', async () => {
+      const { wrapper, before, click } = await chooseOldBackup();
+      const warning = wrapper.find('[role=alert]').text();
+      expect(warning).toContain('Martes, 1 de dic de 2026');
+      expect(warning).not.toContain('2 de dic de 2026');
+      expect(warning).toContain('última ingesta: ahora 21:30, en la copia 20:00');
+      expect(await getAllDailyLogs()).toEqual(before);
+
+      await click('Cancelar');
+      expect(wrapper.find('[role=alert]').exists()).toBe(false);
+      expect(wrapper.text()).toContain('No se ha cambiado nada');
+      expect(await getAllDailyLogs()).toEqual(before);
+      expect(await getBackupState()).toEqual({});
+      wrapper.unmount();
+    });
+
+    it('confirmar restaura y enseña los datos descartados', async () => {
+      const { wrapper, click } = await chooseOldBackup();
+      await click('Sí, restaurar');
+      expect(wrapper.text()).toContain('Restaurados 2 registro(s)');
+      expect(wrapper.text()).toContain(`${DATE}: despertar (29:99)`);
+      expect(wrapper.text()).not.toContain('Sí, restaurar');
+      expect((await getDailyLog(DATE))?.lastMealTime).toBe('20:00');
+      wrapper.unmount();
+    });
   });
 
   it.each(['[]', '{"a":1}', 'no es json'])('no cambia nada con el archivo %s', async (content) => {

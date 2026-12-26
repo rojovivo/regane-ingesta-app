@@ -239,7 +239,11 @@ function toPlainDailyLog(log: DailyLog): DailyLog {
 export function mergeImportedLog(existing: DailyLog | undefined, imported: DailyLog): DailyLog {
   const incoming = toPlainDailyLog(imported);
   if (!existing) {
-    return { ...incoming, syncStatus: resolveSyncStatus(incoming, incoming.syncStatus) };
+    return {
+      ...incoming,
+      syncStatus: resolveSyncStatus(incoming, incoming.syncStatus),
+      updatedAt: incoming.updatedAt || new Date().toISOString(),
+    };
   }
 
   const definedFields = Object.fromEntries(
@@ -279,6 +283,73 @@ export async function importDailyLogs(logs: DailyLog[]): Promise<number> {
       await db.dailyLogs.put(toPlainDailyLog(mergeImportedLog(existing, log)));
     }
     return logs.length;
+  });
+}
+
+const RESTORABLE_FIELDS = [
+  ...SUBMITTED_FIELDS,
+  'weightKg',
+  'weightTimestamp',
+  'syncStatus',
+  'sentAt',
+] as const satisfies ReadonlyArray<keyof DailyLog>;
+
+export interface RestoreChange {
+  field: (typeof RESTORABLE_FIELDS)[number];
+  current?: string | number;
+  restored?: string | number;
+}
+
+/** Día modificado en la app después de la copia, con lo que cambiaría al restaurarla */
+export interface RestoreConflict {
+  date: string;
+  changes: RestoreChange[];
+}
+
+function listRestoreChanges(existing: DailyLog, merged: DailyLog): RestoreChange[] {
+  return RESTORABLE_FIELDS.flatMap((field): RestoreChange[] => {
+    const current = existing[field] || undefined;
+    const restored = merged[field] || undefined;
+    if (current === restored) return [];
+    // Del envío solo importa lo que se pierde: que un día incompleto pase a estar listo no lo es
+    if (field === 'syncStatus' && current !== 'sent') return [];
+    if (field === 'sentAt' && !current) return [];
+    return [{ field, current, restored }];
+  });
+}
+
+async function findRestoreConflicts(logs: DailyLog[]): Promise<RestoreConflict[]> {
+  const conflicts: RestoreConflict[] = [];
+  for (const date of [...new Set(logs.map((log) => log.date))].sort()) {
+    const existing = await db.dailyLogs.get(date);
+    if (!existing) continue;
+    const imported = logs.filter((log) => log.date === date);
+    // Sin fecha de modificación no se puede saber si la copia es más reciente: se avisa
+    const editedLater = imported.some(
+      (log) => !(Date.parse(log.updatedAt) >= Date.parse(existing.updatedAt))
+    );
+    if (!editedLater) continue;
+    const changes = listRestoreChanges(existing, imported.reduce(mergeImportedLog, existing));
+    if (changes.length > 0) conflicts.push({ date, changes });
+  }
+  return conflicts;
+}
+
+/**
+ * Restaura una copia salvo que cambie días modificados después: entonces no escribe nada y devuelve
+ * los conflictos. Para seguir adelante hay que pasarlos en `accepted`; si los datos han cambiado
+ * desde que el usuario los vio, se devuelven los nuevos.
+ */
+export async function restoreDailyLogs(
+  logs: DailyLog[],
+  accepted: RestoreConflict[] = []
+): Promise<{ count: number; conflicts: RestoreConflict[] }> {
+  return db.transaction('rw', db.dailyLogs, async () => {
+    const conflicts = await findRestoreConflicts(logs);
+    if (conflicts.length > 0 && JSON.stringify(conflicts) !== JSON.stringify(accepted)) {
+      return { count: 0, conflicts };
+    }
+    return { count: await importDailyLogs(logs), conflicts: [] };
   });
 }
 
