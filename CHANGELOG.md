@@ -2,6 +2,10 @@
 
 La app muestra este archivo en Ajustes: escribe para los participantes, no para desarrolladores.
 
+## 1.4.1 (2026-12-26)
+
+- Actualización interna de las herramientas con las que se construye la app. Se usa igual que antes.
+
 ## 1.4.0 (2026-12-26)
 
 - En Ajustes puedes ver qué versión de la app tienes y qué ha cambiado en cada una.

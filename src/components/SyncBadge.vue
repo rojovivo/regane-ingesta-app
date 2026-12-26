@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { AlertCircle, CheckCircle2, Clock, FileEdit, RefreshCw } from 'lucide-vue-next';
+import { AlertCircle, CheckCircle2, Clock, FileEdit, RefreshCw } from '@lucide/vue';
 import type { SyncStatus } from '@/types/regane';
 
 const props = withDefaults(

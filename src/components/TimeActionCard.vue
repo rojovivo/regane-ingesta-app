@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Clock, Moon, Sunrise, Utensils, UtensilsCrossed, X } from 'lucide-vue-next';
+import { Clock, Moon, Sunrise, Utensils, UtensilsCrossed, X } from '@lucide/vue';
 
 export type TimeCardIcon = 'wakeup' | 'first-meal' | 'last-meal' | 'sleep';
 

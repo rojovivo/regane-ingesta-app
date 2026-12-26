@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { CheckCircle2, CircleAlert, Clock } from 'lucide-vue-next';
+import { CheckCircle2, CircleAlert, Clock } from '@lucide/vue';
 import type { DailyLog } from '@/types/regane';
 import { pad2 } from '@/services/timeUtils';
 

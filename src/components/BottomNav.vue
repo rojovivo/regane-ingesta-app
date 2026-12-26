@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BarChart3, CalendarCheck, ClipboardList, Settings } from 'lucide-vue-next';
+import { BarChart3, CalendarCheck, ClipboardList, Settings } from '@lucide/vue';
 import type { TabId } from '@/types/regane';
 
 defineProps<{

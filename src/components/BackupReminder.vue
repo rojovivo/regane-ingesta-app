@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, ShieldAlert } from 'lucide-vue-next';
+import { Download, ShieldAlert } from '@lucide/vue';
 import { useReganeStore } from '@/composables/useReganeStore';
 
 const { backupReminder, downloadBackup, snoozeBackupReminder } = useReganeStore();

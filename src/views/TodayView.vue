@@ -13,7 +13,7 @@ import {
   StickyNote,
   Timer,
   X,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import TimeActionCard from '@/components/TimeActionCard.vue';
 import SyncBadge from '@/components/SyncBadge.vue';
 import { useReganeStore } from '@/composables/useReganeStore';

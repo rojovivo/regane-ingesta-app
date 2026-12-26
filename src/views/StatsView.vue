@@ -14,7 +14,7 @@ import {
   type ChartOptions,
 } from 'chart.js';
 import { Bar, Line } from 'vue-chartjs';
-import { CalendarDays, Moon, Scale, Timer } from 'lucide-vue-next';
+import { CalendarDays, Moon, Scale, Timer } from '@lucide/vue';
 import { useReganeStore } from '@/composables/useReganeStore';
 import {
   calculateAverageSleepMinutes,

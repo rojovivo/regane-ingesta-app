@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onErrorCaptured, onMounted, ref, watch } from 'vue';
-import { Activity, CheckCircle2, WifiOff, X } from 'lucide-vue-next';
+import { Activity, CheckCircle2, WifiOff, X } from '@lucide/vue';
 import BackupReminder from '@/components/BackupReminder.vue';
 import BottomNav from '@/components/BottomNav.vue';
 import TodayView from '@/views/TodayView.vue';
