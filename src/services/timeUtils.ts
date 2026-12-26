@@ -187,6 +187,16 @@ export function formatDateHeading(dateStr: string): string {
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
+/** 'YYYY-MM-DD' → "26 dic 2026" */
+export function formatDayMonthYear(dateStr: string): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Intl.DateTimeFormat('es-ES', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(y, m - 1, d));
+}
+
 export function formatShortDate(dateStr: string): string {
   const [y, m, d] = dateStr.split('-').map(Number);
   const dt = new Date(y, m - 1, d);

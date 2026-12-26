@@ -37,6 +37,14 @@ Compilación de producción:
 npm run build
 ```
 
+## Publicar una versión
+
+Cada PR que cambie la app sube la versión y explica los cambios:
+
+1. `npm version minor --no-git-tag-version` si añade o quita funciones, o `patch` si solo corrige.
+2. Añade la versión al principio de [CHANGELOG.md](./CHANGELOG.md), con frases para los participantes: la app las muestra en Ajustes. Los tests fallan si falta.
+3. Tras fusionar, etiqueta el commit de `main`: `git tag -a vX.Y.Z -m "vX.Y.Z"` y `git push origin vX.Y.Z`.
+
 ## Licencia
 
 Distribuido bajo licencia **Apache 2.0**. Consulta el archivo [LICENSE](./LICENSE) para más detalles.

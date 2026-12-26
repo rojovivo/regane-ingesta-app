@@ -15,6 +15,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-vue-next';
+import AboutCard from '@/components/AboutCard.vue';
 import { useReganeStore } from '@/composables/useReganeStore';
 import { DEFAULT_GOOGLE_FORM_CONFIG, cloneGoogleFormConfig } from '@/db';
 import type { DailyLog } from '@/types/regane';
@@ -546,5 +547,7 @@ async function handleClearErrorLogs() {
         </p>
       </div>
     </section>
+
+    <AboutCard />
   </div>
 </template>

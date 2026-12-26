@@ -1,5 +1,6 @@
 import type { App } from 'vue';
 import { addErrorLog } from '@/db';
+import { APP_VERSION } from '@/services/appVersion';
 import type { ErrorLogLevel } from '@/types/regane';
 
 export interface LogErrorParams {
@@ -57,6 +58,7 @@ export async function logAppError({
       message,
       stack,
       context,
+      appVersion: APP_VERSION,
     });
     listeners.forEach((fn) => fn());
   } catch (dbErr) {
