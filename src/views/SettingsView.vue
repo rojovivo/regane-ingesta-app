@@ -11,22 +11,21 @@ import {
   Download,
   FileSpreadsheet,
   Link2,
-  Sparkles,
   Trash2,
   Upload,
 } from '@lucide/vue';
 import AboutCard from '@/components/AboutCard.vue';
 import { useReganeStore } from '@/composables/useReganeStore';
 import { DEFAULT_GOOGLE_FORM_CONFIG, cloneGoogleFormConfig } from '@/db';
-import type { DailyLog } from '@/types/regane';
 import {
   deriveFormResponseUrl,
   isValidGoogleFormUrl,
   normalizeGoogleFormViewUrl,
 } from '@/services/googleForms';
 import { parseBackup } from '@/services/backup';
+import { buildCsv } from '@/services/csv';
 import { downloadFile } from '@/services/downloadFile';
-import { formatSentAt, getTodayDateString, shiftDateString } from '@/services/timeUtils';
+import { formatSentAt, getTodayDateString } from '@/services/timeUtils';
 
 const {
   logs,
@@ -37,7 +36,6 @@ const {
   downloadBackup,
   updateFormConfig,
   importLogs,
-  loadDemoLogs,
   wipeErrorLogs,
   resetAllData,
 } = useReganeStore();
@@ -104,34 +102,11 @@ async function exportJsonBackup() {
 }
 
 function exportCsvBackup() {
-  const header = [
-    'date',
-    'wakeUpTime',
-    'firstMealTime',
-    'lastMealTime',
-    'sleepTime',
-    'weightKg',
-    'weightTimestamp',
-    'notes',
-    'syncStatus',
-    'sentAt',
-  ];
-  const rows = logs.value.map((l) =>
-    [
-      l.date,
-      l.wakeUpTime ?? '',
-      l.firstMealTime ?? '',
-      l.lastMealTime ?? '',
-      l.sleepTime ?? '',
-      l.weightKg ?? '',
-      l.weightTimestamp ?? '',
-      `"${(l.notes ?? '').replace(/"/g, '""')}"`,
-      l.syncStatus,
-      l.sentAt ?? '',
-    ].join(',')
+  downloadFile(
+    buildCsv(logs.value),
+    'text/csv;charset=utf-8;',
+    `regane-registros-${getTodayDateString()}.csv`
   );
-  const csv = [header.join(','), ...rows].join('\n');
-  downloadFile(csv, 'text/csv;charset=utf-8;', `regane-registros-${getTodayDateString()}.csv`);
   backupIssues.value = [];
   backupMsg.value = `Tabla CSV descargada con ${logs.value.length} día(s).`;
 }
@@ -154,43 +129,6 @@ async function handleJsonImport(event: Event) {
   } finally {
     input.value = '';
   }
-}
-
-async function loadDemoData() {
-  const today = getTodayDateString();
-  const now = new Date().toISOString();
-  const sample: DailyLog[] = [];
-
-  for (let i = 13; i >= 1; i--) {
-    const date = shiftDateString(today, -i);
-    const wakeMin = 15 + (i % 4) * 10;
-    const firstMin = 30 + (i % 3) * 15;
-    const lastHour = i % 5 === 0 ? 20 : 19;
-    const lastMin = 15 + (i % 4) * 10;
-    const sleepTime = i % 3 === 0 ? '00:15' : i % 2 === 0 ? '23:40' : '23:25';
-    const weight = Number((99.8 - (13 - i) * 0.18 + (i % 2 === 0 ? 0.1 : -0.05)).toFixed(2));
-
-    sample.push({
-      date,
-      wakeUpTime: `07:${String(wakeMin).padStart(2, '0')}`,
-      firstMealTime: `09:${String(firstMin).padStart(2, '0')}`,
-      lastMealTime: `${lastHour}:${String(lastMin).padStart(2, '0')}`,
-      sleepTime,
-      weightKg: i % 2 === 0 || i === 13 || i === 1 ? weight : undefined,
-      weightTimestamp: i % 2 === 0 || i === 13 || i === 1 ? '07:42:10' : undefined,
-      notes: i === 7 ? 'Día de revisión 2' : i === 3 ? 'Cena familiar' : undefined,
-      syncStatus: i > 2 ? 'sent' : 'ready',
-      sentAt: i > 2 ? now : undefined,
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
-
-  const count = await loadDemoLogs(sample);
-  backupMsg.value =
-    count > 0
-      ? `Cargados ${count} días de ejemplo para explorar Historial y Estadísticas.`
-      : 'Ya tienes registros guardados: no se han añadido datos de prueba para no mezclarlos.';
 }
 
 async function handleResetAllData() {
@@ -346,26 +284,15 @@ async function handleClearErrorLogs() {
           <span>Guardar copia</span>
         </button>
 
-        <button type="button" class="btn-secondary py-2.5 text-xs" @click="exportCsvBackup">
-          <FileSpreadsheet class="w-3.5 h-3.5 text-emerald-success" />
-          <span>Exportar Excel/CSV</span>
-        </button>
-
         <label class="btn-secondary py-2.5 text-xs cursor-pointer">
           <Upload class="w-3.5 h-3.5 text-teal-primary" />
           <span>Restaurar copia</span>
           <input type="file" accept="application/json" class="hidden" @change="handleJsonImport" />
         </label>
 
-        <!-- Solo con la app vacía: nunca se mezclan con registros reales -->
-        <button
-          v-if="logs.length === 0"
-          type="button"
-          class="btn-secondary py-2.5 text-xs"
-          @click="loadDemoData"
-        >
-          <Sparkles class="w-3.5 h-3.5 text-amber-500" />
-          <span>Datos de prueba</span>
+        <button type="button" class="btn-secondary col-span-2 py-2.5 text-xs" @click="exportCsvBackup">
+          <FileSpreadsheet class="w-3.5 h-3.5 text-emerald-success" />
+          <span>Exportar Excel/CSV</span>
         </button>
       </div>
 

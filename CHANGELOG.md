@@ -2,6 +2,11 @@
 
 La app muestra este archivo en Ajustes: escribe para los participantes, no para desarrolladores.
 
+## 1.5.0 (2026-12-26)
+
+- La tabla para Excel se abre bien en español: cada dato en su columna, con tildes y títulos claros.
+- Se han quitado los datos de prueba. Tus registros no cambian.
+
 ## 1.4.1 (2026-12-26)
 
 - Actualización interna de las herramientas con las que se construye la app. Se usa igual que antes.

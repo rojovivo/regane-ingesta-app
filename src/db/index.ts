@@ -282,15 +282,6 @@ export async function importDailyLogs(logs: DailyLog[]): Promise<number> {
   });
 }
 
-/** Inserta datos de ejemplo solo si no hay ningún registro, para no mezclarlos con datos reales. */
-export async function insertDemoLogs(logs: DailyLog[]): Promise<number> {
-  return db.transaction('rw', db.dailyLogs, async () => {
-    if ((await db.dailyLogs.count()) > 0) return 0;
-    await db.dailyLogs.bulkAdd(logs.map(toPlainDailyLog));
-    return logs.length;
-  });
-}
-
 export async function getGoogleFormConfig(): Promise<GoogleFormConfig> {
   const record = await db.appSettings.get(GOOGLE_FORM_CONFIG_KEY);
   if (!record || !record.value) {

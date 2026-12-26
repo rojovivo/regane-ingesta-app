@@ -3,7 +3,6 @@ import {
   db,
   getDailyLog,
   importDailyLogs,
-  insertDemoLogs,
   markDailyLogSent,
   saveDailyLog,
 } from '@/db';
@@ -142,20 +141,5 @@ describe('importar', () => {
     await db.dailyLogs.clear();
     await importDailyLogs([sent]);
     expect(await getDailyLog(DATE)).toEqual(sent);
-  });
-});
-
-describe('datos de prueba', () => {
-  const demo = [{ ...FULL_DAY, syncStatus: 'sent', createdAt: 'x', updatedAt: 'x' } as DailyLog];
-
-  it('se cargan con la app vacía', async () => {
-    expect(await insertDemoLogs(demo)).toBe(1);
-    expect(await getDailyLog(DATE)).toMatchObject(FULL_DAY);
-  });
-
-  it('no tocan nada si ya hay registros', async () => {
-    const real = await saveDailyLog({ date: DATE, wakeUpTime: '06:00' });
-    expect(await insertDemoLogs(demo)).toBe(0);
-    expect(await getDailyLog(DATE)).toEqual(real);
   });
 });
