@@ -2,6 +2,11 @@
 
 La app muestra este archivo en Ajustes: escribe para los participantes, no para desarrolladores.
 
+## 1.10.0 (2026-12-26)
+
+- En Ajustes, la app comprueba que el enlace que pegas sirve para responder el formulario del estudio. Si has copiado otro, como una hoja de cálculo o el enlace para editarlo, te dice cuál tienes que pegar.
+- Si ya tenías guardado un enlace correcto, no tienes que hacer nada.
+
 ## 1.9.0 (2026-12-26)
 
 - En Hoy, al tocar la fecha se abre un calendario con los días enviados, pendientes y faltantes. Toca uno para ir a ese día.
