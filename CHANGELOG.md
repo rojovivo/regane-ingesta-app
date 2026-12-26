@@ -2,6 +2,10 @@
 
 La app muestra este archivo en Ajustes: escribe para los participantes, no para desarrolladores.
 
+## 1.12.0 (2026-12-26)
+
+- Las etiquetas turquesa, como «Listo» o «Ventana media», y los textos grises son un poco más oscuros para que se lean mejor.
+
 ## 1.11.0 (2026-12-26)
 
 - Los botones y los textos verdes son un poco más oscuros para que se lean mejor.

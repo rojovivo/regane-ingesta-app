@@ -140,14 +140,14 @@ const windowChartOptions: ChartOptions<'bar'> = {
   scales: {
     x: {
       grid: { display: false },
-      ticks: { color: '#6B7280', font: { size: 11 } },
+      ticks: { color: '#656C79', font: { size: 11 } },
     },
     y: {
       beginAtZero: true,
       suggestedMax: 14,
       grid: { color: '#F3F5F7' },
       ticks: {
-        color: '#6B7280',
+        color: '#656C79',
         font: { size: 11 },
         callback: (v) => `${v}h`,
       },
@@ -191,12 +191,12 @@ const weightChartOptions: ChartOptions<'line'> = {
   scales: {
     x: {
       grid: { display: false },
-      ticks: { color: '#6B7280', font: { size: 11 } },
+      ticks: { color: '#656C79', font: { size: 11 } },
     },
     y: {
       grid: { color: '#F3F5F7' },
       ticks: {
-        color: '#6B7280',
+        color: '#656C79',
         font: { size: 11 },
         callback: (v) => `${v} kg`,
       },

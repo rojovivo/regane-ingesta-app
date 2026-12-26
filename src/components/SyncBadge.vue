@@ -24,7 +24,7 @@ const badgeConfig = computed(() => {
     case 'ready':
       return {
         label: 'Listo',
-        classes: 'bg-teal-soft text-teal-dark border-teal-primary/20',
+        classes: 'bg-teal-soft text-teal-deep border-teal-primary/20',
         icon: Clock,
       };
     case 'modified':

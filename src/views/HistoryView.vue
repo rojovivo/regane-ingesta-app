@@ -128,7 +128,7 @@ async function handleDelete(date: string) {
         </div>
 
         <div class="rounded-xl bg-teal-soft/70 p-2.5">
-          <p class="text-[11px] text-teal-dark">Ventana media</p>
+          <p class="text-[11px] text-teal-deep">Ventana media</p>
           <p class="text-base font-bold text-slate-ink tabular-nums mt-0.5">
             {{
               monthSummary.avgWindowMinutes !== null
@@ -136,7 +136,7 @@ async function handleDelete(date: string) {
                 : '--'
             }}
           </p>
-          <p class="text-[10px] text-teal-dark/80">ingesta diaria</p>
+          <p class="text-[10px] text-teal-deep">ingesta diaria</p>
         </div>
 
         <div class="rounded-xl bg-emerald-soft/70 p-2.5">
@@ -218,7 +218,7 @@ async function handleDelete(date: string) {
           <div class="flex items-center gap-2">
             <span
               v-if="calculateEatingWindow(log.firstMealTime, log.lastMealTime)"
-              class="px-2 py-0.5 rounded-full bg-teal-soft text-teal-dark text-[11px] font-bold tabular-nums"
+              class="px-2 py-0.5 rounded-full bg-teal-soft text-teal-deep text-[11px] font-bold tabular-nums"
             >
               {{ calculateEatingWindow(log.firstMealTime, log.lastMealTime)?.formatted }}
             </span>
