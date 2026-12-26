@@ -22,12 +22,15 @@ function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-describe('contraste de los botones turquesa', () => {
+describe('contraste de botones y textos', () => {
   // 4,5:1 es el mínimo recomendado (WCAG AA) para letra pequeña
   it.each([
     ['#FFFFFF', 'teal-dark'],
     ['#FFFFFF', 'teal-deep'],
     ['teal-deep', 'teal-soft'],
+    ['#FFFFFF', 'emerald-dark'],
+    ['emerald-dark', 'emerald-soft'],
+    ['emerald-dark', 'soft-canvas'],
   ])('%s sobre %s se lee bien', (text, background) => {
     expect(contrast(colors[text] ?? text, colors[background])).toBeGreaterThanOrEqual(4.5);
   });
@@ -40,6 +43,28 @@ describe('contraste de los botones turquesa', () => {
         .split('\n')
         .filter((line) => /(^|[\s'"])bg-teal-primary(?=[\s'"])/.test(line))
         .filter((line) => line.includes('text-white'))
+        .map((line) => `${file}: ${line.trim()}`)
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it('el verde claro solo se usa en iconos y adornos, no en letra ni botones', () => {
+    expect(sources['../src/assets/main.css']).toMatch(/\.btn-success \{\s*@apply [^;]*bg-emerald-dark /);
+    // Dan color a un icono sin llevar su tamaño (w-…) en la misma línea
+    const iconColors = [
+      "bg: 'bg-emerald-soft text-emerald-success'",
+      '<div class="flex items-center gap-2 text-emerald-success">',
+    ];
+    const offenders = Object.entries(sources).flatMap(([file, text]) =>
+      text
+        .split('\n')
+        .filter(
+          (line) =>
+            (/text-emerald-success/.test(line) &&
+              !/[\s"]w-[\d.]+\s/.test(line) &&
+              !iconColors.some((icon) => line.includes(icon))) ||
+            (/(^|[\s'"])bg-emerald-success(?=[\s'"])/.test(line) && line.includes('text-white'))
+        )
         .map((line) => `${file}: ${line.trim()}`)
     );
     expect(offenders).toEqual([]);

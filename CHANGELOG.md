@@ -2,6 +2,10 @@
 
 La app muestra este archivo en Ajustes: escribe para los participantes, no para desarrolladores.
 
+## 1.11.0 (2026-12-26)
+
+- Los botones y los textos verdes son un poco más oscuros para que se lean mejor.
+
 ## 1.10.0 (2026-12-26)
 
 - En Ajustes, la app comprueba que el enlace que pegas sirve para responder el formulario del estudio. Si has copiado otro, como una hoja de cálculo o el enlace para editarlo, te dice cuál tienes que pegar.

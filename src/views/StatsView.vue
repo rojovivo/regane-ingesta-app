@@ -270,7 +270,7 @@ const weightChartOptions: ChartOptions<'line'> = {
           <p
             class="text-2xl font-bold tabular-nums mt-2"
             :class="
-              weightDelta !== null && weightDelta <= 0 ? 'text-emerald-success' : 'text-slate-ink'
+              weightDelta !== null && weightDelta <= 0 ? 'text-emerald-dark' : 'text-slate-ink'
             "
           >
             {{ weightDelta !== null ? formatSignedKg(weightDelta) : '--' }}
@@ -288,7 +288,7 @@ const weightChartOptions: ChartOptions<'line'> = {
           <p class="text-2xl font-bold text-slate-ink tabular-nums mt-2">
             {{ chronologicalLogs.length }}
           </p>
-          <p class="text-[11px] text-emerald-success font-medium mt-0.5">
+          <p class="text-[11px] text-emerald-dark font-medium mt-0.5">
             {{ sentPercent }}% enviados a Forms
           </p>
         </div>
@@ -363,7 +363,7 @@ const weightChartOptions: ChartOptions<'line'> = {
               class="px-2.5 py-1 rounded-full text-xs font-bold tabular-nums"
               :class="
                 m.weightDeltaKg !== null && m.weightDeltaKg < 0
-                  ? 'bg-emerald-soft text-emerald-success'
+                  ? 'bg-emerald-soft text-emerald-dark'
                   : m.weightDeltaKg !== null && m.weightDeltaKg > 0
                     ? 'bg-amber-50 text-amber-700'
                     : 'bg-gray-100 text-slate-muted'
