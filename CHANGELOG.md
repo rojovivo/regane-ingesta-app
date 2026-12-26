@@ -2,6 +2,11 @@
 
 La app muestra este archivo en Ajustes: escribe para los participantes, no para desarrolladores.
 
+## 1.8.0 (2026-12-26)
+
+- Los botones turquesa son un poco más oscuros para que se lean mejor.
+- La letra de la app ya no se descarga de Google: viene incluida y se ve igual sin internet.
+
 ## 1.7.0 (2026-12-26)
 
 - Si restauras una copia antigua que cambiaría datos más recientes, la app te enseña qué días son y te pregunta antes. Si cancelas, no cambia nada.

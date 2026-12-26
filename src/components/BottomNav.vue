@@ -32,7 +32,7 @@ const tabs: Array<{ id: TabId; label: string; icon: typeof CalendarCheck }> = [
         class="relative flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-colors"
         :class="
           modelValue === tab.id
-            ? 'text-teal-primary'
+            ? 'text-teal-deep'
             : 'text-slate-muted hover:text-slate-ink'
         "
         :aria-current="modelValue === tab.id ? 'page' : undefined"
@@ -50,7 +50,7 @@ const tabs: Array<{ id: TabId; label: string; icon: typeof CalendarCheck }> = [
           />
           <span
             v-if="tab.id === 'history' && pendingCount && pendingCount > 0"
-            class="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-teal-primary text-white text-[10px] font-bold flex items-center justify-center leading-none"
+            class="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-teal-dark text-white text-[10px] font-bold flex items-center justify-center leading-none"
           >
             {{ pendingCount > 9 ? '9+' : pendingCount }}
           </span>

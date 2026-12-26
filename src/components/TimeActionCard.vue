@@ -151,8 +151,8 @@ function openPicker() {
         class="flex-1 inline-flex items-center justify-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold transition active:scale-[0.97]"
         :class="
           isFilled
-            ? 'bg-teal-soft text-teal-dark hover:bg-teal-primary/15'
-            : 'bg-teal-primary text-white hover:bg-teal-dark shadow-sm'
+            ? 'bg-teal-soft text-teal-deep hover:bg-teal-primary/15'
+            : 'bg-teal-dark text-white hover:bg-teal-deep shadow-sm'
         "
         @click="emit('stamp-now')"
       >

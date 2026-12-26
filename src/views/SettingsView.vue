@@ -530,7 +530,7 @@ async function handleClearErrorLogs() {
             <div v-if="entry.stack">
               <button
                 type="button"
-                class="text-[11px] font-semibold text-teal-primary hover:text-teal-dark"
+                class="text-[11px] font-semibold text-teal-deep hover:underline"
                 @click="expandedErrorId = expandedErrorId === entry.id ? null : (entry.id ?? null)"
               >
                 {{ expandedErrorId === entry.id ? 'Ocultar traza' : 'Ver detalle técnico' }}

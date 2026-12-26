@@ -222,7 +222,7 @@ const weightChartOptions: ChartOptions<'line'> = {
           class="px-3 py-1 rounded-lg text-xs font-semibold transition"
           :class="
             selectedRange === opt.id
-              ? 'bg-teal-primary text-white shadow-sm'
+              ? 'bg-teal-dark text-white shadow-sm'
               : 'text-slate-muted hover:text-slate-ink'
           "
           @click="selectedRange = opt.id"
