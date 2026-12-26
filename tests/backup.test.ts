@@ -59,6 +59,8 @@ describe('leer una copia', () => {
     const { logs, issues } = parse({ date: DATE, wakeUpTime: '7:05', syncStatus: 'otro' }, null);
     expect(logs[0]).toMatchObject({ wakeUpTime: '07:05', syncStatus: 'draft' });
     expect(Date.parse(logs[0].createdAt)).not.toBeNaN();
+    // Sin inventar una fecha: pasaría por más reciente que los datos de la app
+    expect(logs[0].updatedAt).toBe('');
     expect(issues).toHaveLength(1);
   });
 
